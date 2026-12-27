@@ -62,3 +62,37 @@ export function countTiles(grid: string, tile: Tile): number {
   for (const c of grid) if (c === tile) n++;
   return n;
 }
+
+const smooth = (t: number) => {
+  const c = Math.max(0, Math.min(1, t));
+  return c * c * (3 - 2 * c);
+};
+
+/**
+ * Height of the bare land at a point, in tiles: rolling ground, a flat low swamp in the south, the river bed, and
+ * ridges rising at the map's edges. It depends on the place only, never on what has been built there.
+ */
+export function heightAt(x: number, y: number): number {
+  const inSwamp = smooth((x - 4) / 1.5) * smooth((17.5 - x) / 1.5) * smooth((y - 21) / 1.5) * smooth((28.5 - y) / 1.5);
+  const hills = 0.16 * (1 + Math.sin(x * 0.45) * Math.cos(y * 0.37)) + 0.07 * (1 + Math.sin(x * 0.9 + y * 0.6));
+  let h = hills * (1 - 0.85 * inSwamp);
+  const river = y < 16 ? 21 : 22;
+  h -= 0.75 * smooth(1 - Math.abs(x - river) / 1.15);
+  const ridge = Math.max(smooth((3.2 - y) / 3), smooth((1.2 - x) / 1.2), smooth((x - (N - 1.2)) / 1.2), smooth((y - (N - 1.2)) / 1.2));
+  return h + 2.4 * ridge;
+}
+
+/** Height a machine stands at: the land, or the deck of a bridge. */
+export function groundHeight(grid: string, x: number, y: number): number {
+  const tile = getTile(grid, Math.floor(x), Math.floor(y));
+  if (tile === "B") return 0.06;
+  return heightAt(x, y);
+}
+
+/** How firmly a tile holds a machine sideways: low values let it slide in a turn. */
+export function sideGrip(tile: Tile): number {
+  if (tile === "w") return 2.2;
+  if (tile === "g" || tile === "s") return 5;
+  if (tile === "o" || tile === "B") return 10;
+  return 7;
+}

@@ -1,0 +1,187 @@
+import * as THREE from "three/webgpu";
+
+import type { VehicleId } from "@/lib/game/vehicles";
+
+export type MachineModel = {
+  root: THREE.Group;
+  /** The working part (boom, blade, bed, drum arm): it moves while the machine does a job. */
+  tool: THREE.Object3D;
+  /** Shown while the dump truck's bed is full. */
+  load?: THREE.Object3D;
+};
+
+// Machines are built nose toward -Z, one unit to a map tile, standing on y = 0.
+type Kit = { box: THREE.BoxGeometry; wheel: THREE.CylinderGeometry; mats: Record<string, THREE.MeshStandardMaterial> };
+
+function makeKit(): Kit {
+  const mat = (color: string, roughness: number, metalness = 0) => new THREE.MeshStandardMaterial({ color, roughness, metalness });
+  const wheel = new THREE.CylinderGeometry(1, 1, 1, 14);
+  wheel.rotateZ(Math.PI / 2);
+  return {
+    box: new THREE.BoxGeometry(1, 1, 1),
+    wheel,
+    mats: {
+      yellow: mat("#e9a800", 0.55),
+      red: mat("#b8382c", 0.6),
+      orange: mat("#d8701f", 0.55),
+      blue: mat("#2f5f9a", 0.55),
+      dark: mat("#23262a", 0.9),
+      steel: mat("#8d949b", 0.4, 0.7),
+      glass: mat("#9fc4d8", 0.15, 0.2),
+      soil: mat("#7a5a3a", 1),
+    },
+  };
+}
+
+function build(id: VehicleId, kit: Kit): MachineModel {
+  const root = new THREE.Group();
+  const { mats } = kit;
+  const box = (parent: THREE.Object3D, m: keyof Kit["mats"], w: number, h: number, d: number, x: number, y: number, z: number) => {
+    const mesh = new THREE.Mesh(kit.box, mats[m]);
+    mesh.scale.set(w, h, d);
+    mesh.position.set(x, y, z);
+    parent.add(mesh);
+    return mesh;
+  };
+  const wheel = (radius: number, width: number, x: number, z: number, m: keyof Kit["mats"] = "dark") => {
+    const mesh = new THREE.Mesh(kit.wheel, mats[m]);
+    mesh.scale.set(width, radius, radius);
+    mesh.position.set(x, radius, z);
+    root.add(mesh);
+  };
+  const tracks = () => {
+    box(root, "dark", 0.13, 0.17, 0.82, -0.25, 0.085, 0);
+    box(root, "dark", 0.13, 0.17, 0.82, 0.25, 0.085, 0);
+  };
+  const tool = new THREE.Group();
+  root.add(tool);
+  let load: THREE.Object3D | undefined;
+
+  switch (id) {
+    case "tractor": {
+      wheel(0.2, 0.11, -0.25, 0.2);
+      wheel(0.2, 0.11, 0.25, 0.2);
+      wheel(0.12, 0.08, -0.2, -0.27);
+      wheel(0.12, 0.08, 0.2, -0.27);
+      box(root, "red", 0.24, 0.2, 0.46, 0, 0.3, -0.14);
+      box(root, "dark", 0.3, 0.08, 0.3, 0, 0.26, 0.2);
+      box(root, "glass", 0.28, 0.24, 0.26, 0, 0.5, 0.2);
+      box(root, "red", 0.32, 0.03, 0.3, 0, 0.635, 0.2);
+      box(root, "dark", 0.03, 0.22, 0.03, 0.07, 0.5, -0.26);
+      tool.position.set(0, 0.22, -0.4);
+      box(tool, "steel", 0.05, 0.05, 0.22, -0.12, 0, -0.08);
+      box(tool, "steel", 0.05, 0.05, 0.22, 0.12, 0, -0.08);
+      box(tool, "yellow", 0.34, 0.07, 0.05, 0, 0, 0.02);
+      break;
+    }
+    case "excavator": {
+      tracks();
+      box(root, "yellow", 0.44, 0.2, 0.5, 0, 0.29, 0.06);
+      box(root, "dark", 0.44, 0.2, 0.14, 0, 0.29, 0.38);
+      box(root, "glass", 0.18, 0.22, 0.24, -0.12, 0.5, -0.04);
+      box(root, "yellow", 0.2, 0.03, 0.26, -0.12, 0.625, -0.04);
+      tool.position.set(0.08, 0.38, -0.14);
+      const boom = box(tool, "yellow", 0.08, 0.09, 0.52, 0, 0.16, -0.22);
+      boom.rotation.x = 0.62;
+      const stick = box(tool, "yellow", 0.06, 0.07, 0.4, 0, 0.18, -0.56);
+      stick.rotation.x = -0.9;
+      box(tool, "steel", 0.16, 0.12, 0.13, 0, 0.0, -0.7);
+      break;
+    }
+    case "bulldozer": {
+      tracks();
+      box(root, "yellow", 0.36, 0.2, 0.62, 0, 0.28, 0.02);
+      box(root, "glass", 0.3, 0.22, 0.26, 0, 0.49, 0.16);
+      box(root, "yellow", 0.34, 0.03, 0.3, 0, 0.615, 0.16);
+      box(root, "dark", 0.04, 0.16, 0.04, 0.1, 0.46, -0.14);
+      tool.position.set(0, 0.16, -0.5);
+      box(tool, "steel", 0.72, 0.26, 0.05, 0, 0, 0);
+      box(tool, "yellow", 0.05, 0.06, 0.2, -0.3, -0.02, 0.1);
+      box(tool, "yellow", 0.05, 0.06, 0.2, 0.3, -0.02, 0.1);
+      break;
+    }
+    case "dump": {
+      for (const z of [-0.3, 0.14, 0.34]) {
+        wheel(0.11, 0.09, -0.21, z);
+        wheel(0.11, 0.09, 0.21, z);
+      }
+      box(root, "dark", 0.34, 0.07, 0.9, 0, 0.18, 0);
+      box(root, "orange", 0.4, 0.2, 0.2, 0, 0.32, -0.34);
+      box(root, "glass", 0.36, 0.14, 0.14, 0, 0.47, -0.33);
+      box(root, "orange", 0.4, 0.03, 0.2, 0, 0.55, -0.34);
+      // The bed hinges at the tail and tips its load out behind.
+      tool.position.set(0, 0.22, 0.44);
+      box(tool, "orange", 0.46, 0.04, 0.62, 0, 0, -0.31);
+      box(tool, "orange", 0.03, 0.2, 0.62, -0.215, 0.1, -0.31);
+      box(tool, "orange", 0.03, 0.2, 0.62, 0.215, 0.1, -0.31);
+      box(tool, "orange", 0.46, 0.24, 0.03, 0, 0.12, -0.62);
+      load = box(tool, "soil", 0.38, 0.16, 0.54, 0, 0.12, -0.31);
+      break;
+    }
+    case "roller": {
+      wheel(0.17, 0.1, -0.22, 0.24);
+      wheel(0.17, 0.1, 0.22, 0.24);
+      box(root, "yellow", 0.36, 0.2, 0.44, 0, 0.3, 0.16);
+      box(root, "glass", 0.3, 0.2, 0.22, 0, 0.5, 0.18);
+      box(root, "yellow", 0.34, 0.03, 0.26, 0, 0.615, 0.18);
+      box(root, "yellow", 0.04, 0.08, 0.4, -0.27, 0.22, -0.2);
+      box(root, "yellow", 0.04, 0.08, 0.4, 0.27, 0.22, -0.2);
+      tool.position.set(0, 0.19, -0.3);
+      const drum = new THREE.Mesh(kit.wheel, mats.steel);
+      drum.scale.set(0.5, 0.19, 0.19);
+      tool.add(drum);
+      break;
+    }
+    case "crane": {
+      for (const z of [-0.32, 0.08, 0.32]) {
+        wheel(0.1, 0.08, -0.2, z);
+        wheel(0.1, 0.08, 0.2, z);
+      }
+      box(root, "blue", 0.38, 0.12, 0.94, 0, 0.2, 0);
+      box(root, "blue", 0.36, 0.16, 0.18, 0, 0.34, -0.36);
+      box(root, "glass", 0.32, 0.12, 0.12, 0, 0.46, -0.36);
+      box(root, "yellow", 0.3, 0.14, 0.3, 0, 0.33, 0.22);
+      // The boom hinges on the turntable at the tail and reaches forward over the cab.
+      tool.position.set(0, 0.44, 0.24);
+      box(tool, "yellow", 0.08, 0.08, 1.0, 0, 0, -0.5);
+      box(tool, "dark", 0.012, 0.3, 0.012, 0, -0.15, -0.98);
+      box(tool, "steel", 0.06, 0.06, 0.06, 0, -0.32, -0.98);
+      tool.rotation.x = 0.32;
+      break;
+    }
+  }
+  return { root, tool, load };
+}
+
+/** All six machines, sharing one set of geometries and materials. */
+export function buildMachines(ids: readonly VehicleId[]) {
+  const kit = makeKit();
+  const models = {} as Record<VehicleId, MachineModel>;
+  for (const id of ids) models[id] = build(id, kit);
+  return {
+    models,
+    dispose() {
+      kit.box.dispose();
+      kit.wheel.dispose();
+      for (const m of Object.values(kit.mats)) m.dispose();
+    },
+  };
+}
+
+/** Where a machine's tool rests, and how far it swings at the middle of a job. */
+export const TOOL_REST: Record<VehicleId, { x: number; y: number }> = {
+  tractor: { x: 0, y: 0.22 },
+  excavator: { x: 0, y: 0.38 },
+  bulldozer: { x: 0, y: 0.16 },
+  dump: { x: 0, y: 0.22 },
+  roller: { x: 0, y: 0.19 },
+  crane: { x: 0.32, y: 0.44 },
+};
+export const TOOL_SWING: Record<VehicleId, { x: number; y: number }> = {
+  tractor: { x: 0.5, y: 0.1 },
+  excavator: { x: -0.55, y: -0.06 },
+  bulldozer: { x: 0, y: -0.1 },
+  dump: { x: 0.75, y: 0 },
+  roller: { x: 0, y: 0 },
+  crane: { x: 0.45, y: 0 },
+};

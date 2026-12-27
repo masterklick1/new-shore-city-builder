@@ -3,12 +3,13 @@ import { useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { SymbolView } from "expo-symbols";
 import { useEffect, useRef, useState } from "react";
-import { Pressable, ScrollView, Text, useWindowDimensions, View } from "react-native";
+import { Platform, Pressable, ScrollView, Text, useWindowDimensions, View } from "react-native";
 import Animated, { cancelAnimation, Easing, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { HoldButton } from "@/components/HoldButton";
 import { useToast } from "@/components/ui/Toast";
+import { Valley3D } from "@/components/Valley3D";
 import { ValleyMap } from "@/components/ValleyMap";
 import { actionFor, workSeconds } from "@/lib/game/engine";
 import { step, targetTile, type Body } from "@/lib/game/physics";
@@ -16,6 +17,7 @@ import { ACTS, CHAPTERS, FINALE, MACHINE_FOR } from "@/lib/game/story";
 import { speedBoost, vehicle } from "@/lib/game/vehicles";
 import { getTile } from "@/lib/game/world";
 import { impact, success, tick } from "@/lib/haptics";
+import type { ValleyView } from "@/lib/scene/valley3d";
 import { ACTION, HINT, MACHINE_NAME, OBJECTIVE } from "@/lib/i18n";
 import { DISPLAY, DISPLAY_MEDIUM, MACHINE_SPRITE } from "@/lib/sprites";
 import { useGame } from "@/lib/store";
@@ -35,7 +37,11 @@ export default function PlayScreen() {
 
   const body = useRef<Body>({ ...save.pose, speed: 0, steer: 0 });
   const input = useRef({ throttle: 0, steer: 0 });
-  const live = useRef({ grid: save.grid, machine: save.machine, level: save.upgrades[save.machine] ?? 0, halted: false });
+  const live = useRef({ grid: save.grid, machine: save.machine, level: save.upgrades[save.machine] ?? 0, halted: false, loaded: save.loaded, canWork: false });
+  // The job in hand, for the tool's swing in 3D.
+  const job = useRef<{ start: number; ms: number } | null>(null);
+  // 3D runs on the phone; the browser preview, and a phone where the scene cannot start, get the view from above.
+  const [view3D, setView3D] = useState(Platform.OS !== "web");
   const [target, setTarget] = useState(() => targetTile(body.current));
   const [speed, setSpeed] = useState(0);
   const [working, setWorking] = useState(false);
@@ -49,6 +55,7 @@ export default function PlayScreen() {
   live.current.machine = save.machine;
   live.current.level = save.upgrades[save.machine] ?? 0;
   live.current.halted = working || finished !== null;
+  live.current.loaded = save.loaded;
 
   const x = useSharedValue(body.current.x);
   const y = useSharedValue(body.current.y);
@@ -59,44 +66,64 @@ export default function PlayScreen() {
   const cx = width / 2;
   const cy = height * 0.42;
 
-  useEffect(() => {
-    let frame = 0;
-    let last = Date.now();
-    let hudAt = 0;
-    let shown = { x: -1, y: -1 };
-    const loop = () => {
-      const now = Date.now();
-      const dt = Math.min(0.05, (now - last) / 1000);
-      last = now;
-      const state = live.current;
+  const shown = useRef({ x: -1, y: -1, hudAt: 0 });
+  // One step of the game; the 3D scene calls it from its frame loop, the view from above from its own.
+  const advance = useRef((dt: number): ValleyView => {
+    const state = live.current;
+    if (dt > 0) {
       const controls = state.halted ? { throttle: 0, steer: 0 } : input.current;
-      const result = step(body.current, controls, vehicle(state.machine), speedBoost(state.level), state.grid, dt);
-      if (state.halted) result.body.speed = 0;
+      const laden = state.loaded && state.machine === "dump";
+      const result = step(body.current, controls, vehicle(state.machine), speedBoost(state.level), state.grid, dt, laden);
+      if (state.halted) {
+        result.body.speed = 0;
+        result.body.slip = 0;
+      }
       if (result.bumped) impact();
       body.current = result.body;
-      x.value = result.body.x;
-      y.value = result.body.y;
-      heading.value = result.body.heading;
       const ahead = targetTile(result.body);
-      if (ahead.x !== shown.x || ahead.y !== shown.y) {
-        shown = ahead;
+      if (ahead.x !== shown.current.x || ahead.y !== shown.current.y) {
+        shown.current.x = ahead.x;
+        shown.current.y = ahead.y;
         setTarget(ahead);
       }
-      if (now - hudAt > 250) {
-        hudAt = now;
+      const now = Date.now();
+      if (now - shown.current.hudAt > 250) {
+        shown.current.hudAt = now;
         setSpeed(Math.round(Math.abs(result.body.speed) * 9));
       }
+    }
+    const work = job.current ? Math.min(1, (Date.now() - job.current.start) / job.current.ms) : 0;
+    return { body: body.current, grid: state.grid, machine: state.machine, loaded: state.loaded, canWork: state.canWork && !state.halted, work };
+  });
+
+  useEffect(() => {
+    if (view3D) return;
+    let frame = 0;
+    let last = Date.now();
+    const loop = () => {
+      const now = Date.now();
+      const { body: b } = advance.current(Math.min(0.05, (now - last) / 1000));
+      last = now;
+      x.value = b.x;
+      y.value = b.y;
+      heading.value = b.heading;
       frame = requestAnimationFrame(loop);
     };
     frame = requestAnimationFrame(loop);
-    return () => {
-      cancelAnimationFrame(frame);
+    return () => cancelAnimationFrame(frame);
+    // The loop reads everything through refs.
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
+  }, [view3D]);
+
+  useEffect(
+    () => () => {
       const { x: px, y: py, heading: ph } = body.current;
       setPose({ x: px, y: py, heading: ph });
-    };
-    // The loop reads everything through refs; it starts once.
+    },
+    // Saved once, on the way out of the cab.
     // oxlint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    [],
+  );
 
   useEffect(() => {
     setTimeLeft(CHAPTERS[save.chapter]?.timeLimit ?? 0);
@@ -125,6 +152,7 @@ export default function PlayScreen() {
   const progressStyle = useAnimatedStyle(() => ({ width: `${progress.value * 100}%` }));
 
   const action = actionFor(save.machine, getTile(save.grid, target.x, target.y), save.loaded);
+  live.current.canWork = action !== null;
   const objective = chapter?.objectives.find((o) => (save.counts[o.kind] ?? 0) < o.count);
   const wanted = objective ? MACHINE_FOR[objective.kind] : null;
 
@@ -133,6 +161,7 @@ export default function PlayScreen() {
     const at = target;
     const ms = workSeconds(live.current.level) * 1000;
     setWorking(true);
+    job.current = { start: Date.now(), ms };
     tick();
     progress.value = 0;
     progress.value = withTiming(1, { duration: ms, easing: Easing.linear });
@@ -141,6 +170,7 @@ export default function PlayScreen() {
       const result = work(at.x, at.y);
       cancelAnimation(progress);
       progress.value = 0;
+      job.current = null;
       setWorking(false);
       if (!result) return;
       if (result.completed) {
@@ -166,31 +196,37 @@ export default function PlayScreen() {
     <View style={{ flex: 1, backgroundColor: GROUND.m, overflow: "hidden" }}>
       <StatusBar style="light" />
 
-      <Animated.View style={[{ position: "absolute", left: 0, top: 0 }, mapStyle]}>
-        <ValleyMap grid={save.grid} />
-        {action ? (
-          <View
-            pointerEvents="none"
-            style={{
-              position: "absolute",
-              left: target.x * TILE,
-              top: target.y * TILE,
-              width: TILE,
-              height: TILE,
-              borderWidth: 3,
-              borderColor: HUD.yellow,
-              borderRadius: 8,
-            }}
-          />
-        ) : null}
-      </Animated.View>
+      {view3D ? (
+        <Valley3D advance={advance} label={t.name} onFail={() => setView3D(false)} />
+      ) : (
+        <>
+          <Animated.View style={[{ position: "absolute", left: 0, top: 0 }, mapStyle]}>
+            <ValleyMap grid={save.grid} />
+            {action ? (
+              <View
+                pointerEvents="none"
+                style={{
+                  position: "absolute",
+                  left: target.x * TILE,
+                  top: target.y * TILE,
+                  width: TILE,
+                  height: TILE,
+                  borderWidth: 3,
+                  borderColor: HUD.yellow,
+                  borderRadius: 8,
+                }}
+              />
+            ) : null}
+          </Animated.View>
 
-      <View pointerEvents="none" style={{ position: "absolute", left: cx - 40, top: cy - 40, width: 80, height: 80 }}>
-        <View style={{ position: "absolute", left: 14, top: 18, width: 56, height: 56, borderRadius: 28, backgroundColor: HUD.shadow }} />
-        <Animated.View style={[{ width: 80, height: 80 }, machineStyle]}>
-          <Image source={MACHINE_SPRITE[save.machine]} contentFit="contain" style={{ width: 80, height: 80 }} />
-        </Animated.View>
-      </View>
+          <View pointerEvents="none" style={{ position: "absolute", left: cx - 40, top: cy - 40, width: 80, height: 80 }}>
+            <View style={{ position: "absolute", left: 14, top: 18, width: 56, height: 56, borderRadius: 28, backgroundColor: HUD.shadow }} />
+            <Animated.View style={[{ width: 80, height: 80 }, machineStyle]}>
+              <Image source={MACHINE_SPRITE[save.machine]} contentFit="contain" style={{ width: 80, height: 80 }} />
+            </Animated.View>
+          </View>
+        </>
+      )}
 
       {/* Top: the way back, the job in hand, the coins. */}
       <View style={{ position: "absolute", left: 12, right: 12, top: insets.top + 8, flexDirection: "row", gap: 8, alignItems: "flex-start" }}>

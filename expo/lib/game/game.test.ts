@@ -100,3 +100,56 @@ test("a machine speeds up under gas, stops at a tree and crawls in the swamp", (
   for (let i = 0; i < 300; i++) slow = step(slow, { throttle: 1, steer: 0 }, tractor, 1, bog, 1 / 60).body;
   expect(slow.speed).toBeLessThan(tractor.maxSpeed * 0.4);
 });
+
+test("a machine slides wide in a fast turn, more on grass than on a road, and tracks hold better than tyres", () => {
+  const slipAfterTurn = (tile: string, id: "tractor" | "bulldozer") => {
+    const grid = tile.repeat(N * N);
+    let body: Parameters<typeof step>[0] = { x: 15.5, y: 20.5, heading: 0, speed: 2, steer: 0 };
+    let worst = 0;
+    for (let i = 0; i < 40; i++) {
+      body = step(body, { throttle: 1, steer: 1 }, vehicle(id), 1, grid, 1 / 60).body;
+      worst = Math.max(worst, Math.abs(body.slip ?? 0));
+    }
+    return worst;
+  };
+  expect(slipAfterTurn("g", "tractor")).toBeGreaterThan(slipAfterTurn("o", "tractor"));
+  expect(slipAfterTurn("o", "tractor")).toBeGreaterThan(0);
+  expect(slipAfterTurn("g", "bulldozer")).toBeLessThan(slipAfterTurn("g", "tractor"));
+});
+
+test("a slope slows the climb and a machine left on it stays put", () => {
+  // Open ground with the real relief: east of the river's middle the bank rises, so east is uphill and west is downhill.
+  const grid = "d".repeat(N * N);
+  const tractor = vehicle("tractor");
+  const run = (heading: number) => {
+    let body: Parameters<typeof step>[0] = { x: 21.7, y: 12.5, heading, speed: 0, steer: 0 };
+    for (let i = 0; i < 12; i++) body = step(body, { throttle: 1, steer: 0 }, tractor, 1, grid, 1 / 60).body;
+    return body.speed;
+  };
+  expect(run(Math.PI / 2)).toBeLessThan(run(-Math.PI / 2));
+
+  let parked: Parameters<typeof step>[0] = { x: 12.5, y: 12.5, heading: 0, speed: 0, steer: 0 };
+  for (let i = 0; i < 300; i++) parked = step(parked, { throttle: 0, steer: 0 }, tractor, 1, grid, 1 / 60).body;
+  expect(parked.x).toBe(12.5);
+  expect(parked.y).toBe(12.5);
+});
+
+test("hard braking dives the nose and a full dump truck is slower off the line", () => {
+  const grid = "o".repeat(N * N);
+  const dump = vehicle("dump");
+  let body: Parameters<typeof step>[0] = { x: 12.5, y: 20.5, heading: 0, speed: 3, steer: 0 };
+  const level = step(body, { throttle: 0, steer: 0 }, dump, 1, grid, 1 / 60).body.pitch ?? 0;
+  let lowest = level;
+  for (let i = 0; i < 20; i++) {
+    body = step(body, { throttle: -1, steer: 0 }, dump, 1, grid, 1 / 60).body;
+    lowest = Math.min(lowest, body.pitch ?? 0);
+  }
+  expect(lowest).toBeLessThan(level - 0.02);
+
+  const launch = (laden: boolean) => {
+    let b: Parameters<typeof step>[0] = { x: 12.5, y: 20.5, heading: 0, speed: 0, steer: 0 };
+    for (let i = 0; i < 60; i++) b = step(b, { throttle: 1, steer: 0 }, dump, 1, grid, 1 / 60, laden).body;
+    return b.speed;
+  };
+  expect(launch(true)).toBeLessThan(launch(false));
+});
