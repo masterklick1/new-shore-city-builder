@@ -1,0 +1,33 @@
+{
+  "expo": {
+    "name": "New Shore: City Builder",
+    "slug": "p1603bc671ab2450da7cebdff5fa56e98",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "scheme": "p1603bc671ab2450da7cebdff5fa56e98",
+    "platforms": ["ios", "android", "web"],
+    "ios": {
+      "supportsTablet": false,
+      "requireFullScreen": true,
+      "bundleIdentifier": "app.newshorecitybuilder.gdnjq4"
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "single"
+    },
+    "plugins": [
+      "./plugins/lovable-android-min-sdk",
+      "expo-router",
+      "expo-asset",
+      "expo-status-bar",
+      "expo-web-browser",
+      "expo-image",
+      "expo-font"
+    ],
+    "android": {
+      "package": "app.newshorecitybuilder.gdnjq4"
+    }
+  }
+}
