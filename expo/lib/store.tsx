@@ -1,10 +1,12 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { useGlobalSearchParams } from "expo-router";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { applyWork, buyVehicle, newGame, upgradeVehicle, type GameState } from "./game/engine";
 import type { VehicleId } from "./game/vehicles";
 import { N, SPAWN } from "./game/world";
 import { STRINGS, type Lang } from "./i18n";
+import { readSampleParam, SAMPLE_PARAM, sampleGame } from "./sample-data";
 
 const KEY = "newshore.save.v1";
 
@@ -34,13 +36,26 @@ interface Store {
 const StoreContext = createContext<Store | null>(null);
 
 export function GameProvider({ children }: { children: ReactNode }) {
-  const [save, setSave] = useState<Save>(fresh);
+  const [own, setOwn] = useState<Save>(fresh);
+  // The made-up game shown for store screenshots; it never reaches the phone's storage.
+  const [sample, setSample] = useState<Save>(() => ({ ...fresh(), lang: "en", ...sampleGame() }));
   const [ready, setReady] = useState(false);
+  const sampleOn = readSampleParam(useGlobalSearchParams()[SAMPLE_PARAM]);
+  const save = sampleOn ? sample : own;
   const latest = useRef(save);
+  const sampleMode = useRef(sampleOn);
+  if (sampleMode.current !== sampleOn) {
+    sampleMode.current = sampleOn;
+    latest.current = save;
+  }
 
   const commit = useCallback((next: Save) => {
     latest.current = next;
-    setSave(next);
+    if (sampleMode.current) {
+      setSample(next);
+      return;
+    }
+    setOwn(next);
     AsyncStorage.setItem(KEY, JSON.stringify(next)).catch(() => {});
   }, []);
 
@@ -51,8 +66,8 @@ export function GameProvider({ children }: { children: ReactNode }) {
         const stored = JSON.parse(raw) as Partial<Save>;
         if (typeof stored.grid !== "string" || stored.grid.length !== N * N) return;
         const next = { ...fresh(), ...stored };
-        latest.current = next;
-        setSave(next);
+        if (!sampleMode.current) latest.current = next;
+        setOwn(next);
       })
       .catch(() => {})
       .finally(() => setReady(true));
