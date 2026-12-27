@@ -1,0 +1,35 @@
+{
+  "configVersion": 0,
+  "apple": {
+    "info": {
+      "en-US": {
+        "title": "New Shore: City Builder",
+        "subtitle": "Build, Plan and Grow a Town",
+        "description": "Turn a empty coastline into a city of your own.\n\nNew Shore puts you in charge of the layout. Choose where things go, shape the skyline one decision at a time, and watch the waterfront come to life.\n\nPlay at your own pace. Start a session when you have a few minutes, then pick up again later with your progress saved on your device.\n\nVisit the garage to manage your collection and get ready for the next stretch of building.\n\nSmooth animations and responsive touch controls make every placement feel good, with haptic feedback to match.\n\nStart building your shoreline today.",
+        "keywords": [
+          "strategy",
+          "simulation",
+          "urban",
+          "tycoon",
+          "island",
+          "coast",
+          "create",
+          "design",
+          "empire",
+          "map",
+          "game"
+        ],
+        "promoText": ""
+      }
+    }
+  },
+  "play": {
+    "info": {
+      "en-US": {
+        "title": "New Shore: City Builder",
+        "shortDescription": "Build and grow your own coastal city, manage your garage, and play at your pace.",
+        "fullDescription": "New Shore is a city builder that starts with an empty stretch of coastline and leaves the rest to you. Plan the layout, place each piece with care, and watch a small waterfront grow into a place with its own character.\n\nThe game is made for relaxed, flexible play. Jump in for a quick session whenever you have a spare moment, then come back later and continue where you left off. Your progress is stored on your device, so your town is waiting for you.\n\nBetween building sessions, head to the garage. It is a dedicated screen where you can manage your collection and prepare for what comes next.\n\nTouch controls are designed to feel natural. Gestures respond quickly, animations are fluid, and haptic feedback adds a satisfying tactile touch when you make a move.\n\nThe interface uses clean visuals, soft gradients, and clear typography, so the focus stays on your design choices and the skyline you are shaping.\n\nIf you enjoy strategy, simulation, and creative planning, this game gives you a calm space to design, expand, and refine. Pick your spot on the shore and start building."
+      }
+    }
+  }
+}
