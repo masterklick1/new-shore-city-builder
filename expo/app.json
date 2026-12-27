@@ -32,7 +32,8 @@
       "react-native-webgpu"
     ],
     "android": {
-      "package": "app.newshorecitybuilder.gdnjq4"
+      "package": "app.newshorecitybuilder.gdnjq4",
+      "versionCode": 2
     }
   }
 }
