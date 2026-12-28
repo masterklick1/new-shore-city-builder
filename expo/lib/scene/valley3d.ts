@@ -335,6 +335,10 @@ export function buildValley(scene: THREE.Scene, camera: THREE.PerspectiveCamera,
       if (view.machine === "roller") model.tool.rotation.x += (body.speed * dt) / 0.19;
       if (model.load) model.load.visible = view.loaded;
       for (const w of model.steered) w.rotation.y = -body.steer;
+      if (dt > 0 && model.wheels.length) {
+        const wheelTravel = (body.speed * dt) / 0.24;
+        for (const wheel of model.wheels) wheel.rotation.x += wheelTravel;
+      }
 
       const ahead = targetTile(body);
       ring.visible = view.canWork;
