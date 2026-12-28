@@ -110,3 +110,9 @@ export function GameProvider({ children }: { children: ReactNode }) {
 
   return <StoreContext.Provider value={store}>{ready ? children : null}</StoreContext.Provider>;
 }
+
+export function useGame(): Store {
+  const store = useContext(StoreContext);
+  if (!store) throw new Error("useGame needs GameProvider");
+  return store;
+}
