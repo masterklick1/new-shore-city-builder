@@ -36,3 +36,15 @@ jobs:
 
       - name: Run lint
         run: bun run lint
+
+      - name: Validate Expo app config
+        run: bunx expo config --type public --json > /tmp/expo-config.json
+
+      - name: Export browser build
+        run: bun run build
+
+      - name: Generate Android native project
+        run: bunx expo prebuild --platform android --no-install --clean
+
+      - name: Generate iOS native project
+        run: bunx expo prebuild --platform ios --no-install --clean
