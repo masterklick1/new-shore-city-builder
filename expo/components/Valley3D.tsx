@@ -1,5 +1,5 @@
 import { useCallback, useRef, type RefObject } from "react";
-import { Platform, StyleSheet } from "react-native";
+import { PanResponder, Platform, StyleSheet, View } from "react-native";
 
 import { makeWater, Scene3D, type Scene3DApi } from "@/components/three";
 import { SPRITE } from "@/lib/sprites";
@@ -16,6 +16,15 @@ type Props = {
 /** The valley in 3D, seen from behind the machine. */
 export function Valley3D({ advance, label, onFail }: Props) {
   const valley = useRef<ReturnType<typeof buildValley> | null>(null);
+  const lastDrag = useRef({ x: 0, y: 0 });
+  const cameraPan = useRef(PanResponder.create({
+    onMoveShouldSetPanResponder: (_event, gesture) => Math.abs(gesture.dx) + Math.abs(gesture.dy) > 5,
+    onPanResponderGrant: () => { lastDrag.current = { x: 0, y: 0 }; },
+    onPanResponderMove: (_event, gesture) => {
+      valley.current?.orbit(gesture.dx - lastDrag.current.x, gesture.dy - lastDrag.current.y);
+      lastDrag.current = { x: gesture.dx, y: gesture.dy };
+    },
+  })).current;
 
   const setup = useCallback(({ scene, camera, markReady }: Scene3DApi) => {
     const water = Platform.OS === "web" ? undefined : makeWater(scene, {
@@ -44,6 +53,7 @@ export function Valley3D({ advance, label, onFail }: Props) {
   }, []);
 
   return (
+    <View style={StyleSheet.absoluteFill}>
     <Scene3D
       label={label}
       poster={SPRITE.valley}
@@ -55,5 +65,7 @@ export function Valley3D({ advance, label, onFail }: Props) {
       onFail={onFail}
       style={StyleSheet.absoluteFill}
     />
+    <View {...cameraPan.panHandlers} pointerEvents="box-only" style={StyleSheet.absoluteFill} />
+    </View>
   );
 }
