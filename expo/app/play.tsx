@@ -34,6 +34,7 @@ export default function PlayScreen() {
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
   const lang = save.lang;
+  const landscape = width > height;
 
   const body = useRef<Body>({ ...save.pose, speed: 0, steer: 0 });
   const input = useRef({ throttle: 0, steer: 0 });
@@ -308,8 +309,8 @@ export default function PlayScreen() {
       </View>
 
       {/* Bottom: the machines you own, the tool, the pedals. */}
-      <View style={{ position: "absolute", left: 12, right: 12, bottom: insets.bottom + 12, gap: 12 }}>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+      <View style={{ position: "absolute", left: 12, right: 12, bottom: insets.bottom + 12, gap: landscape ? 8 : 12, flexDirection: landscape ? "row" : "column", alignItems: landscape ? "flex-end" : "stretch" }}>
+        <View style={{ flex: landscape ? 1 : undefined, maxWidth: landscape ? 190 : undefined, flexDirection: "row", alignItems: "center", gap: 8 }}>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flex: 1 }} contentContainerStyle={{ gap: 8 }}>
             {save.owned.map((id) => {
               const selected = id === save.machine;
@@ -351,7 +352,9 @@ export default function PlayScreen() {
           onPress={startWork}
           className="active:opacity-80"
           style={{
-            minHeight: 56,
+            minHeight: landscape ? 44 : 56,
+            width: landscape ? 148 : undefined,
+            flexShrink: 0,
             borderRadius: 16,
             overflow: "hidden",
             alignItems: "center",
@@ -362,20 +365,20 @@ export default function PlayScreen() {
         >
           <Animated.View style={[{ position: "absolute", left: 0, top: 0, bottom: 0, backgroundColor: HUD.shadow }, progressStyle]} />
           <Text
-            style={{ color: action ? HUD.onYellow : HUD.inkSoft, fontFamily: DISPLAY, fontSize: action ? 20 : 15, lineHeight: 26, textAlign: "center" }}
+            style={{ color: action ? HUD.onYellow : HUD.inkSoft, fontFamily: DISPLAY, fontSize: landscape ? 13 : action ? 20 : 15, lineHeight: landscape ? 17 : 26, textAlign: "center" }}
           >
             {workLabel}
           </Text>
         </Pressable>
 
-        <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
+        <View style={{ flexDirection: "row", justifyContent: "space-between", gap: landscape ? 6 : 12 }}>
           <View style={{ flexDirection: "row", gap: 12 }}>
-            <HoldButton icon="arrow.left" label={t.left} onHold={(down) => holdControl("steer", -1, down)} />
-            <HoldButton icon="arrow.right" label={t.right} onHold={(down) => holdControl("steer", 1, down)} />
+            <HoldButton icon="arrow.left" label={t.left} compact={landscape} onHold={(down) => holdControl("steer", -1, down)} />
+            <HoldButton icon="arrow.right" label={t.right} compact={landscape} onHold={(down) => holdControl("steer", 1, down)} />
           </View>
           <View style={{ flexDirection: "row", gap: 12 }}>
-            <HoldButton icon="arrow.down" label={t.brake} onHold={(down) => holdControl("throttle", -1, down)} />
-            <HoldButton icon="arrow.up" label={t.gas} onHold={(down) => holdControl("throttle", 1, down)} />
+            <HoldButton icon="arrow.down" label={t.brake} compact={landscape} onHold={(down) => holdControl("throttle", -1, down)} />
+            <HoldButton icon="arrow.up" label={t.gas} compact={landscape} onHold={(down) => holdControl("throttle", 1, down)} />
           </View>
         </View>
       </View>

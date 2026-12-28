@@ -9,10 +9,11 @@ type Props = {
   label: string;
   /** Called with true while the finger is down. */
   onHold: (down: boolean) => void;
+  compact?: boolean;
 };
 
 /** A cab pedal or lever: it acts for as long as it is held. */
-export function HoldButton({ icon, label, onHold }: Props) {
+export function HoldButton({ icon, label, onHold, compact = false }: Props) {
   return (
     <Pressable
       accessibilityRole="button"
@@ -23,9 +24,9 @@ export function HoldButton({ icon, label, onHold }: Props) {
       onTouchEnd={() => onHold(false)}
       onTouchCancel={() => onHold(false)}
       className="items-center justify-center active:opacity-60"
-      style={{ width: 72, height: 72, borderRadius: 36, backgroundColor: HUD.panel, borderWidth: 1, borderColor: HUD.track }}
+      style={{ width: compact ? 54 : 72, height: compact ? 54 : 72, borderRadius: compact ? 27 : 36, backgroundColor: HUD.panel, borderWidth: 1, borderColor: HUD.track }}
     >
-      <SymbolView {...symbolProps(icon)} size={30} tintColor={HUD.ink} />
+      <SymbolView {...symbolProps(icon)} size={compact ? 24 : 30} tintColor={HUD.ink} />
     </Pressable>
   );
 }

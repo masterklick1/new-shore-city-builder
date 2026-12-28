@@ -10,10 +10,12 @@ export type MachineModel = {
   load?: THREE.Object3D;
   /** Front wheels that turn with the steering. */
   steered: THREE.Object3D[];
+  /** Wheel assemblies, spun by the scene while the machine moves. */
+  wheels: THREE.Object3D[];
 };
 
 // Machines are built nose toward -Z, one unit to a map tile, standing on y = 0.
-type Kit = { box: THREE.BoxGeometry; wheel: THREE.CylinderGeometry; mats: Record<string, THREE.MeshStandardMaterial> };
+type Kit = { box: THREE.BoxGeometry; wheel: THREE.CylinderGeometry; lug: THREE.BoxGeometry; mats: Record<string, THREE.MeshStandardMaterial> };
 
 function makeKit(): Kit {
   const mat = (color: string, roughness: number, metalness = 0) => new THREE.MeshStandardMaterial({ color, roughness, metalness });
@@ -22,6 +24,7 @@ function makeKit(): Kit {
   return {
     box: new THREE.BoxGeometry(1, 1, 1),
     wheel,
+    lug: new THREE.BoxGeometry(1, 1, 1),
     mats: {
       yellow: mat("#e9a800", 0.55),
       red: mat("#b8382c", 0.6),
@@ -48,13 +51,32 @@ function build(id: VehicleId, kit: Kit): MachineModel {
     return mesh;
   };
   const wheel = (radius: number, width: number, x: number, z: number, m: keyof Kit["mats"] = "dark") => {
+    const assembly = new THREE.Group();
+    assembly.position.set(x, radius, z);
     const mesh = new THREE.Mesh(kit.wheel, mats[m]);
     mesh.scale.set(width, radius, radius);
-    mesh.position.set(x, radius, z);
-    root.add(mesh);
-    return mesh;
+    assembly.add(mesh);
+    const hub = new THREE.Mesh(kit.wheel, mats.steel);
+    hub.scale.set(width * 1.025, radius * 0.38, radius * 0.38);
+    assembly.add(hub);
+    if (id === "tractor") {
+      // Chunky agricultural lugs around the tyre circumference.
+      const lugGeometry = kit.lug;
+      for (let i = 0; i < 14; i++) {
+        const angle = (i / 14) * Math.PI * 2;
+        const lug = new THREE.Mesh(lugGeometry, mats.dark);
+        lug.scale.set(width * 1.08, 0.065, 0.105);
+        lug.position.set(0, Math.cos(angle) * radius * 0.97, Math.sin(angle) * radius * 0.97);
+        lug.rotation.x = angle;
+        assembly.add(lug);
+      }
+    }
+    root.add(assembly);
+    wheels.push(assembly);
+    return assembly;
   };
   const steered: THREE.Object3D[] = [];
+  const wheels: THREE.Object3D[] = [];
   /** A pair of headlights on the nose. */
   const lamps = (halfWidth: number, y: number, z: number) => {
     box(root, "lamp", 0.06, 0.045, 0.02, -halfWidth, y, z);
@@ -216,7 +238,7 @@ function build(id: VehicleId, kit: Kit): MachineModel {
       break;
     }
   }
-  return { root, tool, load, steered };
+  return { root, tool, load, steered, wheels };
 }
 
 /** All six machines, sharing one set of geometries and materials. */
@@ -229,6 +251,7 @@ export function buildMachines(ids: readonly VehicleId[]) {
     dispose() {
       kit.box.dispose();
       kit.wheel.dispose();
+      kit.lug.dispose();
       for (const m of Object.values(kit.mats)) m.dispose();
     },
   };

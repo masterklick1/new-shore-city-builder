@@ -307,6 +307,8 @@ export function buildValley(scene: THREE.Scene, camera: THREE.PerspectiveCamera,
   const look = new THREE.Vector3();
   const wantEye = new THREE.Vector3();
   const wantLook = new THREE.Vector3();
+  let cameraOrbit = 0;
+  let cameraPitch = 0;
 
   return {
     update(view: ValleyView, dt: number, elapsed: number) {
@@ -333,6 +335,10 @@ export function buildValley(scene: THREE.Scene, camera: THREE.PerspectiveCamera,
       if (view.machine === "roller") model.tool.rotation.x += (body.speed * dt) / 0.19;
       if (model.load) model.load.visible = view.loaded;
       for (const w of model.steered) w.rotation.y = -body.steer;
+      if (dt > 0 && model.wheels.length) {
+        const wheelTravel = (body.speed * dt) / 0.24;
+        for (const wheel of model.wheels) wheel.rotation.x += wheelTravel;
+      }
 
       const ahead = targetTile(body);
       ring.visible = view.canWork;
@@ -377,9 +383,11 @@ export function buildValley(scene: THREE.Scene, camera: THREE.PerspectiveCamera,
       }
 
       // Chase camera: behind and above the machine, easing after it so turns and stops are felt.
-      const f = forward(body.heading);
-      wantEye.set(body.x - f.x * 3.1, Math.max(z, heightAt(body.x - f.x * 3.1, body.y - f.y * 3.1)) + 1.9, body.y - f.y * 3.1);
-      wantLook.set(body.x + f.x * 1.2, z + 0.35, body.y + f.y * 1.2);
+      const f = forward(body.heading + cameraOrbit);
+      const eyeX = body.x - f.x * 3.1;
+      const eyeZ = body.y - f.y * 3.1;
+      wantEye.set(eyeX, Math.max(z, heightAt(eyeX, eyeZ)) + 1.9 + cameraPitch * 2.2, eyeZ);
+      wantLook.set(body.x + f.x * 1.2, z + 0.35 + cameraPitch * 0.45, body.y + f.y * 1.2);
       if (first) {
         eye.copy(wantEye);
         look.copy(wantLook);
@@ -390,6 +398,14 @@ export function buildValley(scene: THREE.Scene, camera: THREE.PerspectiveCamera,
       }
       camera.position.copy(eye);
       camera.lookAt(look);
+    },
+    orbit(dx: number, dy: number) {
+      cameraOrbit -= dx * 0.008;
+      cameraPitch = THREE.MathUtils.clamp(cameraPitch + dy * 0.004, -0.35, 0.7);
+    },
+    resetCamera() {
+      cameraOrbit = 0;
+      cameraPitch = 0;
     },
     dispose() {
       for (const p of Object.values(props)) scene.remove(p.mesh);
