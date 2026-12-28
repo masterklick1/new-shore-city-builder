@@ -379,9 +379,11 @@ export function buildValley(scene: THREE.Scene, camera: THREE.PerspectiveCamera,
       }
 
       // Chase camera: behind and above the machine, easing after it so turns and stops are felt.
-      const f = forward(body.heading);
-      wantEye.set(body.x - f.x * 3.1, Math.max(z, heightAt(body.x - f.x * 3.1, body.y - f.y * 3.1)) + 1.9, body.y - f.y * 3.1);
-      wantLook.set(body.x + f.x * 1.2, z + 0.35, body.y + f.y * 1.2);
+      const f = forward(body.heading + cameraOrbit);
+      const eyeX = body.x - f.x * 3.1;
+      const eyeZ = body.y - f.y * 3.1;
+      wantEye.set(eyeX, Math.max(z, heightAt(eyeX, eyeZ)) + 1.9 + cameraPitch * 2.2, eyeZ);
+      wantLook.set(body.x + f.x * 1.2, z + 0.35 + cameraPitch * 0.45, body.y + f.y * 1.2);
       if (first) {
         eye.copy(wantEye);
         look.copy(wantLook);
