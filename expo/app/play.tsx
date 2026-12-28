@@ -324,20 +324,20 @@ export default function PlayScreen() {
                   }}
                   className="items-center justify-center active:opacity-70"
                   style={{
-                    width: 52,
-                    height: 52,
+                    width: landscape ? 46 : 52,
+                    height: landscape ? 46 : 52,
                     borderRadius: 14,
                     backgroundColor: selected ? HUD.yellow : HUD.panel,
                     borderWidth: 1,
                     borderColor: selected ? HUD.yellow : HUD.track,
                   }}
                 >
-                  <Image source={MACHINE_SPRITE[id]} contentFit="contain" style={{ width: 40, height: 40 }} />
+                  <Image source={MACHINE_SPRITE[id]} contentFit="contain" style={{ width: landscape ? 36 : 40, height: landscape ? 36 : 40 }} />
                 </Pressable>
               );
             })}
           </ScrollView>
-          <View style={{ backgroundColor: HUD.panel, borderRadius: 14, height: 52, paddingHorizontal: 12, justifyContent: "center", alignItems: "flex-end" }}>
+          <View style={{ backgroundColor: HUD.panel, borderRadius: 14, height: landscape ? 46 : 52, paddingHorizontal: 10, justifyContent: "center", alignItems: "flex-end" }}>
             <Text style={{ color: HUD.ink, fontFamily: DISPLAY, fontSize: 20, lineHeight: 24, fontVariant: ["tabular-nums"] }}>{speed}</Text>
             <Text style={{ color: HUD.inkSoft, fontSize: 11, lineHeight: 13 }}>{t.speed}</Text>
           </View>
