@@ -82,13 +82,15 @@ export function Valley3D({ advance, label, onReturnToBase, onFail }: Props) {
       onFail={onFail}
       style={StyleSheet.absoluteFill}
     />
-    <View {...cameraPan.panHandlers} pointerEvents="box-only" style={StyleSheet.absoluteFill} />
+    <View {...cameraPan.panHandlers} pointerEvents="box-only" style={{ position: "absolute", left: 0, right: 0, top: "18%", bottom: "28%" }} />
     <Pressable accessibilityRole="button" accessibilityLabel="Return vehicle to base" onPress={onReturnToBase} style={{ position: "absolute", left: 14, top: 68, width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(15,20,24,0.88)" }}>
       <Text style={{ color: "#ffffff", fontSize: 19, fontWeight: "700" }}>⌂</Text>
     </Pressable>
     <Pressable accessibilityRole="button" accessibilityLabel={cabin ? "Switch to exterior camera" : "Switch to cab camera"} onPress={() => { const next = !cabin; setCabin(next); valley.current?.setCabin(next); }} style={{ position: "absolute", right: 14, bottom: 162, minWidth: 42, height: 42, paddingHorizontal: 10, borderRadius: 21, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(15,20,24,0.88)" }}>
       <Text style={{ color: "#ffffff", fontSize: 12, fontWeight: "700" }}>{cabin ? "EXT" : "CAB"}</Text>
     </Pressable>
+    <Pressable accessibilityRole="button" accessibilityLabel="Zoom in" onPress={() => valley.current?.zoom(36)} style={{ position: "absolute", right: 14, bottom: 212, width: 42, height: 42, borderRadius: 21, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(15,20,24,0.88)" }}><Text style={{ color: "#ffffff", fontSize: 23, fontWeight: "700" }}>+</Text></Pressable>
+    <Pressable accessibilityRole="button" accessibilityLabel="Zoom out" onPress={() => valley.current?.zoom(-36)} style={{ position: "absolute", right: 14, bottom: 162, width: 42, height: 42, borderRadius: 21, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(15,20,24,0.88)" }}><Text style={{ color: "#ffffff", fontSize: 23, fontWeight: "700" }}>−</Text></Pressable>
     <Pressable accessibilityRole="button" accessibilityLabel="Reset camera" onPress={() => valley.current?.resetCamera()} style={{ position: "absolute", right: 14, bottom: 112, width: 42, height: 42, borderRadius: 21, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(15,20,24,0.78)" }}>
       <Text style={{ color: "#ffffff", fontSize: 24, lineHeight: 28 }}>↺</Text>
     </Pressable>
