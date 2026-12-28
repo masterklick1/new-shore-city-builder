@@ -108,5 +108,5 @@ export function GameProvider({ children }: { children: ReactNode }) {
     [save, ready, commit],
   );
 
-  return <StoreContext.Provider value={store}>{children}</StoreContext.Provider>;
+  return <StoreContext.Provider value={store}>{ready ? children : null}</StoreContext.Provider>;
 }
