@@ -10,7 +10,7 @@ config.resolver.assetExts.push("glb", "hdr");
 // Resolved per import, not when Metro starts: an app can lack three, and Metro keeps running when three is installed.
 const resolveRequest = config.resolver.resolveRequest;
 config.resolver.resolveRequest = (context, moduleName, platform) =>
-  (resolveRequest ?? context.resolveRequest)(context, moduleName === "three" ? "three/webgpu" : moduleName, platform);
+  (resolveRequest ?? context.resolveRequest)(context, moduleName === "three" && platform !== "web" ? "three/webgpu" : moduleName, platform);
 
 // Lovable sandboxes set METRO_CACHE_ROOT to a disk that survives restarts;
 // unset (e.g. an exported project), Metro keeps its default tmpdir cache.
