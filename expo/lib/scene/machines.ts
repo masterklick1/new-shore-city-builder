@@ -130,6 +130,21 @@ function build(id: VehicleId, kit: Kit): MachineModel {
       box(root, "steel", 0.10, 0.055, 0.035, -0.34, 0.87, 0.02);
       box(root, "steel", 0.10, 0.055, 0.035, 0.34, 0.87, 0.02);
       box(root, "beacon", 0.07, 0.06, 0.07, 0, 1.10, 0.18);
+      // Driver cockpit details, visible through the cab glass and from the first-person camera.
+      box(root, "dark", 0.40, 0.10, 0.16, 0, 0.59, -0.015);
+      box(root, "steel", 0.16, 0.018, 0.07, 0, 0.65, -0.055);
+      const steering = new THREE.Mesh(new THREE.TorusGeometry(0.105, 0.012, 6, 18), mats.dark);
+      steering.position.set(0, 0.70, 0.06);
+      root.add(steering);
+      const steeringHub = new THREE.Mesh(kit.box, mats.steel);
+      steeringHub.scale.set(0.025, 0.025, 0.025);
+      steeringHub.position.set(0, 0.70, 0.06);
+      root.add(steeringHub);
+      const steeringColumn = new THREE.Mesh(kit.box, mats.dark);
+      steeringColumn.scale.set(0.018, 0.13, 0.018);
+      steeringColumn.position.set(0, 0.64, 0.06);
+      steeringColumn.rotation.x = -0.35;
+      root.add(steeringColumn);
 
       // Three-point hitch and rear implement.
       box(root, "steel", 0.045, 0.20, 0.045, -0.16, 0.20, 0.52);
