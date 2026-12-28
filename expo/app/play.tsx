@@ -115,6 +115,40 @@ export default function PlayScreen() {
     // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [view3D]);
 
+  // Desktop fallback: keyboard controls mirror the on-screen pedals.
+  useEffect(() => {
+    if (Platform.OS !== "web") return;
+    const pressed = new Set<string>();
+    const sync = () => {
+      input.current.throttle = pressed.has("ArrowUp") || pressed.has("w") || pressed.has("W") ? 1
+        : pressed.has("ArrowDown") || pressed.has("s") || pressed.has("S") ? -1 : 0;
+      input.current.steer = pressed.has("ArrowLeft") || pressed.has("a") || pressed.has("A") ? -1
+        : pressed.has("ArrowRight") || pressed.has("d") || pressed.has("D") ? 1 : 0;
+    };
+    const down = (event: KeyboardEvent) => {
+      if (["INPUT", "TEXTAREA"].includes((event.target as HTMLElement | null)?.tagName ?? "")) return;
+      if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "w", "W", "a", "A", "s", "S", "d", "D"].includes(event.key)) {
+        event.preventDefault();
+        pressed.add(event.key);
+        sync();
+      }
+    };
+    const up = (event: KeyboardEvent) => {
+      pressed.delete(event.key);
+      sync();
+    };
+    const clear = () => { pressed.clear(); sync(); };
+    window.addEventListener("keydown", down);
+    window.addEventListener("keyup", up);
+    window.addEventListener("blur", clear);
+    return () => {
+      window.removeEventListener("keydown", down);
+      window.removeEventListener("keyup", up);
+      window.removeEventListener("blur", clear);
+      clear();
+    };
+  }, []);
+
   useEffect(
     () => () => {
       const { x: px, y: py, heading: ph } = body.current;
