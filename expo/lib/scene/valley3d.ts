@@ -309,6 +309,8 @@ export function buildValley(scene: THREE.Scene, camera: THREE.PerspectiveCamera,
   const wantLook = new THREE.Vector3();
   let cameraOrbit = 0;
   let cameraPitch = 0;
+  let cameraDistance = 3.1;
+  let cabinView = false;
 
   return {
     update(view: ValleyView, dt: number, elapsed: number) {
@@ -382,12 +384,17 @@ export function buildValley(scene: THREE.Scene, camera: THREE.PerspectiveCamera,
         dust.update(dt);
       }
 
-      // Chase camera: behind and above the machine, easing after it so turns and stops are felt.
-      const f = forward(body.heading + cameraOrbit);
-      const eyeX = body.x - f.x * 3.1;
-      const eyeZ = body.y - f.y * 3.1;
-      wantEye.set(eyeX, Math.max(z, heightAt(eyeX, eyeZ)) + 1.9 + cameraPitch * 2.2, eyeZ);
-      wantLook.set(body.x + f.x * 1.2, z + 0.35 + cameraPitch * 0.45, body.y + f.y * 1.2);
+      // Exterior chase view or a driver-height cab view; both track the same live vehicle pose.
+      const f = forward(body.heading + (cabinView ? 0 : cameraOrbit));
+      if (cabinView) {
+        wantEye.set(body.x + f.x * 0.08, z + 1.22, body.y + f.y * 0.08);
+        wantLook.set(body.x + f.x * 5.5, z + 1.05, body.y + f.y * 5.5);
+      } else {
+        const eyeX = body.x - f.x * cameraDistance;
+        const eyeZ = body.y - f.y * cameraDistance;
+        wantEye.set(eyeX, Math.max(z, heightAt(eyeX, eyeZ)) + 1.9 + cameraPitch * 2.2, eyeZ);
+        wantLook.set(body.x + f.x * 1.2, z + 0.35 + cameraPitch * 0.45, body.y + f.y * 1.2);
+      }
       if (first) {
         eye.copy(wantEye);
         look.copy(wantLook);
@@ -403,9 +410,19 @@ export function buildValley(scene: THREE.Scene, camera: THREE.PerspectiveCamera,
       cameraOrbit -= dx * 0.008;
       cameraPitch = THREE.MathUtils.clamp(cameraPitch + dy * 0.004, -0.35, 0.7);
     },
+    zoom(delta: number) {
+      if (cabinView) return;
+      cameraDistance = THREE.MathUtils.clamp(cameraDistance - delta * 0.012, 2.0, 6.5);
+    },
+    setCabin(enabled: boolean) {
+      cabinView = enabled;
+      first = true;
+    },
     resetCamera() {
       cameraOrbit = 0;
       cameraPitch = 0;
+      cameraDistance = 3.1;
+      first = true;
     },
     dispose() {
       for (const p of Object.values(props)) scene.remove(p.mesh);
