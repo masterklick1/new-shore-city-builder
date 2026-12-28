@@ -3,9 +3,10 @@ import * as THREE from "three/webgpu";
 import type { Body } from "@/lib/game/physics";
 import { forward, targetTile } from "@/lib/game/physics";
 import { VEHICLES, type VehicleId } from "@/lib/game/vehicles";
-import { CAMP, getTile, heightAt, N, type Tile } from "@/lib/game/world";
+import { boreFloor, CAMP, getTile, heightAt, N, type Tile } from "@/lib/game/world";
 import { GRASS_ALT, GROUND, SWAMP_ALT } from "@/lib/terrain";
 
+import { makeDust } from "./dust";
 import { buildMachines, TOOL_REST, TOOL_SWING } from "./machines";
 
 /** What the scene draws each frame; the game owns it and the scene only reads it. */
@@ -29,6 +30,8 @@ function tileColor(tile: Tile, x: number, y: number): string {
   if (tile === "w" && odd(x, y)) return SWAMP_ALT;
   // A house, a heap and the camp stand on levelled ground; the river bed is sand under the water.
   if (tile === "a" || tile === "B") return "#8f8a6a";
+  // The floor of a bore is broken rock.
+  if (tile === "t") return "#6b665e";
   return GROUND[tile];
 }
 
@@ -90,7 +93,8 @@ export function buildValley(scene: THREE.Scene, camera: THREE.PerspectiveCamera,
     }
   }
   const land = new THREE.BufferGeometry();
-  land.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+  const positionAttribute = new THREE.BufferAttribute(positions, 3);
+  land.setAttribute("position", positionAttribute);
   const colorAttribute = new THREE.BufferAttribute(colors, 3);
   land.setAttribute("color", colorAttribute);
   land.setIndex(index);
@@ -101,6 +105,29 @@ export function buildValley(scene: THREE.Scene, camera: THREE.PerspectiveCamera,
   scene.add(landMesh);
 
   if (water) scene.add(water);
+
+  // --- Rock faces of the cuts a tunnel leaves in the ridge: up to MAX_FACES upright quads, rewritten when the map changes.
+  const MAX_FACES = 96;
+  const facePositions = new Float32Array(MAX_FACES * 4 * 3);
+  const faceIndex: number[] = [];
+  for (let i = 0; i < MAX_FACES; i++) faceIndex.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3);
+  const faces = new THREE.BufferGeometry();
+  const facePositionAttribute = new THREE.BufferAttribute(facePositions, 3);
+  faces.setAttribute("position", facePositionAttribute);
+  faces.setIndex(faceIndex);
+  faces.setDrawRange(0, 0);
+  const faceMaterial = new THREE.MeshStandardMaterial({ color: "#4a4f58", roughness: 1, side: THREE.DoubleSide, flatShading: true });
+  const faceMesh = new THREE.Mesh(faces, faceMaterial);
+  faceMesh.frustumCulled = false;
+  scene.add(faceMesh);
+  let faceCount = 0;
+  /** A rock face along one edge of a bore tile, from the bore's floor up to the ridge. */
+  const face = (x0: number, y0: number, x1: number, y1: number) => {
+    if (faceCount >= MAX_FACES) return;
+    const o = faceCount * 12;
+    facePositions.set([x0, boreFloor(x0, y0) - 0.02, y0, x1, boreFloor(x1, y1) - 0.02, y1, x1, heightAt(x1, y1) + 0.01, y1, x0, heightAt(x0, y0) + 0.01, y0], o);
+    faceCount++;
+  };
 
   // --- Props: one instanced mesh per kind of thing.
   const geometries = {
@@ -113,7 +140,9 @@ export function buildValley(scene: THREE.Scene, camera: THREE.PerspectiveCamera,
     roof: new THREE.ConeGeometry(0.62, 0.36, 4).rotateY(Math.PI / 4).translate(0, 0.64, 0),
     deck: new THREE.BoxGeometry(1, 0.08, 1),
     flag: new THREE.BoxGeometry(0.5, 0.5, 0.5).translate(0, 0.25, 0),
-    portal: new THREE.BoxGeometry(1, 1.1, 1).translate(0, 0.55, 0),
+    post: new THREE.BoxGeometry(0.09, 1.1, 0.09).translate(0, 0.55, 0),
+    lintel: new THREE.BoxGeometry(1.02, 0.1, 0.12).translate(0, 1.12, 0),
+    contact: new THREE.CircleGeometry(1, 12).rotateX(-Math.PI / 2),
     ring: new THREE.RingGeometry(0.34, 0.44, 4, 1).rotateX(-Math.PI / 2).rotateY(Math.PI / 4),
     shadow: new THREE.CircleGeometry(0.62, 20).rotateX(-Math.PI / 2),
   };
@@ -128,7 +157,8 @@ export function buildValley(scene: THREE.Scene, camera: THREE.PerspectiveCamera,
     roof: flat("#b5532f", 0.7),
     deck: flat("#9a7448", 0.8),
     flag: flat("#f5b800", 0.6),
-    portal: flat("#1b1e22", 1),
+    timber: flat("#8a6a44", 0.9),
+    contact: new THREE.MeshBasicMaterial({ color: "#1c2416", transparent: true, opacity: 0.3, depthWrite: false }),
     ring: new THREE.MeshBasicMaterial({ color: "#f5b800", transparent: true, opacity: 0.9, depthWrite: false }),
     shadow: new THREE.MeshBasicMaterial({ color: "#10140c", transparent: true, opacity: 0.32, depthWrite: false }),
   };
@@ -143,8 +173,12 @@ export function buildValley(scene: THREE.Scene, camera: THREE.PerspectiveCamera,
     roof: makeProps(scene, geometries.roof, materials.roof, all),
     deck: makeProps(scene, geometries.deck, materials.deck, all),
     flag: makeProps(scene, geometries.flag, materials.flag, 1),
-    portal: makeProps(scene, geometries.portal, materials.portal, all),
+    post: makeProps(scene, geometries.post, materials.timber, 128),
+    lintel: makeProps(scene, geometries.lintel, materials.timber, 64),
+    // The dark patch where a tree, a rock or a house meets the ground.
+    contact: makeProps(scene, geometries.contact, materials.contact, all * 2),
   };
+  props.contact.mesh.renderOrder = 1;
   const greens = ["#3f6f3a", "#4c8242", "#2f5a34", "#5a8f4a"].map((c) => new THREE.Color(c));
   const tint = new THREE.Color();
 
@@ -153,8 +187,17 @@ export function buildValley(scene: THREE.Scene, camera: THREE.PerspectiveCamera,
       for (let x = 0; x < N; x++) {
         const tile = getTile(grid, x, y);
         tint.set(tileColor(tile, x, y));
+        // Neighbouring tiles of one kind differ a touch, and the ridges pale toward their tops.
+        const shade = 0.95 + 0.1 * jitter(x, y, 11);
+        const pale = tile === "m" ? Math.min(0.35, heightAt(x + 0.5, y + 0.5) * 0.12) : 0;
         const t = (y * N + x) * 4;
-        for (let k = 0; k < 4; k++) colorAttribute.setXYZ(t + k, tint.r, tint.g, tint.b);
+        for (let k = 0; k < 4; k++) {
+          colorAttribute.setXYZ(t + k, tint.r * shade + (1 - tint.r) * pale, tint.g * shade + (1 - tint.g) * pale, tint.b * shade + (1 - tint.b) * pale);
+          // A bore is cut down to the plain; everything else lies on the land.
+          const vx = x + (k % 2);
+          const vy = y + (k > 1 ? 1 : 0);
+          positionAttribute.setY(t + k, tile === "t" ? boreFloor(vx, vy) : heightAt(vx, vy));
+        }
 
         const cx = x + 0.5;
         const cz = y + 0.5;
@@ -167,20 +210,53 @@ export function buildValley(scene: THREE.Scene, camera: THREE.PerspectiveCamera,
             const size = 0.8 + 0.5 * jitter(x, y, 6 + k);
             props.tree.place(px, heightAt(px, pz), pz, yaw + k, size, size, greens[Math.floor(jitter(x, y, 8 + k) * greens.length)]);
             props.trunk.place(px, heightAt(px, pz), pz, 0, size, size);
+            props.contact.place(px, heightAt(px, pz) + 0.03, pz, 0, 0.34 * size, 1);
           }
         } else if (tile === "s") props.stump.place(cx, h, cz, yaw, 1, 1);
-        else if (tile === "r") props.rock.place(cx, h, cz, yaw, 0.9 + 0.5 * jitter(x, y, 2), 0.8 + 0.6 * jitter(x, y, 3));
+        else if (tile === "r") {
+          props.rock.place(cx, h, cz, yaw, 0.9 + 0.5 * jitter(x, y, 2), 0.8 + 0.6 * jitter(x, y, 3));
+          props.contact.place(cx, h + 0.03, cz, 0, 0.42, 1);
+        }
         else if (tile === "m" && odd(x, y)) props.rock.place(cx, h, cz, yaw, 1.5 + jitter(x, y, 2), 1.8 + 1.4 * jitter(x, y, 3));
-        else if (tile === "h") props.heap.place(cx, h, cz, yaw, 1, 0.8 + 0.4 * jitter(x, y, 2));
-        else if (tile === "b") {
+        else if (tile === "h") {
+          props.heap.place(cx, h, cz, yaw, 1, 0.8 + 0.4 * jitter(x, y, 2));
+          props.contact.place(cx, h + 0.03, cz, 0, 0.5, 1);
+        } else if (tile === "b") {
           props.wall.place(cx, h, cz, 0, 1, 1);
           props.roof.place(cx, h, cz, 0, 1, 1);
+          props.contact.place(cx, h + 0.03, cz, 0, 0.62, 1);
         } else if (tile === "B") props.deck.place(cx, 0.02, cz, 0, 1, 1);
         else if (tile === "c") props.flag.place(cx, h, cz, 0, 1, 1);
-        else if (tile === "t") props.portal.place(cx, h - 0.1, cz, 0, 1, 1);
+        else if (tile === "t") {
+          const open = (dx: number, dy: number) => getTile(grid, x + dx, y + dy) !== "m";
+          // Rock faces wherever the ridge still stands beside the bore.
+          if (!open(-1, 0)) face(x, y, x, y + 1);
+          if (!open(1, 0)) face(x + 1, y + 1, x + 1, y);
+          if (!open(0, -1)) face(x + 1, y, x, y);
+          if (!open(0, 1)) face(x, y + 1, x + 1, y + 1);
+          // A timber frame across the way through; the bore stays open above it, so the machine is still in view.
+          const alongX = (open(-1, 0) || open(1, 0)) && !open(0, -1) && !open(0, 1);
+          const floor = boreFloor(cx, cz);
+          const side = 0.46;
+          if (alongX) {
+            props.post.place(cx, floor, cz - side, 0, 1, 1);
+            props.post.place(cx, floor, cz + side, 0, 1, 1);
+            props.lintel.place(cx, floor, cz, Math.PI / 2, 1, 1);
+          } else {
+            props.post.place(cx - side, floor, cz, 0, 1, 1);
+            props.post.place(cx + side, floor, cz, 0, 1, 1);
+            props.lintel.place(cx, floor, cz, 0, 1, 1);
+          }
+        }
       }
     }
     colorAttribute.needsUpdate = true;
+    positionAttribute.needsUpdate = true;
+    land.computeVertexNormals();
+    facePositionAttribute.needsUpdate = true;
+    faces.setDrawRange(0, faceCount * 6);
+    if (faceCount) faces.computeVertexNormals();
+    faceCount = 0;
     for (const p of Object.values(props)) p.done();
   }
 
@@ -204,6 +280,25 @@ export function buildValley(scene: THREE.Scene, camera: THREE.PerspectiveCamera,
   ring.renderOrder = 2;
   ring.visible = false;
   scene.add(ring);
+
+  // --- Dust from under the machine and from the job in front of it.
+  const dust = makeDust(scene);
+  const dustColor = {
+    earth: new THREE.Color("#cdb48a"),
+    grass: new THREE.Color("#a9a273"),
+    mud: new THREE.Color("#4d5c48"),
+    rock: new THREE.Color("#a3a7ab"),
+    chips: new THREE.Color("#d2ae76"),
+  };
+  const dustOf = (tile: Tile) => {
+    if (tile === "w" || tile === "a") return dustColor.mud;
+    if (tile === "g" || tile === "s") return dustColor.grass;
+    if (tile === "f") return dustColor.chips;
+    if (tile === "r" || tile === "m" || tile === "t" || tile === "o" || tile === "B") return dustColor.rock;
+    return dustColor.earth;
+  };
+  let trail = 0;
+  let spray = 0;
 
   let painted = "";
   let shown: VehicleId | null = null;
@@ -237,11 +332,48 @@ export function buildValley(scene: THREE.Scene, camera: THREE.PerspectiveCamera,
       model.tool.position.y = TOOL_REST[view.machine].y + TOOL_SWING[view.machine].y * swing;
       if (view.machine === "roller") model.tool.rotation.x += (body.speed * dt) / 0.19;
       if (model.load) model.load.visible = view.loaded;
+      for (const w of model.steered) w.rotation.y = -body.steer;
 
       const ahead = targetTile(body);
       ring.visible = view.canWork;
       if (view.canWork) {
         ring.position.set(ahead.x + 0.5, heightAt(ahead.x + 0.5, ahead.y + 0.5) + 0.06 + Math.sin(elapsed * 4) * 0.02, ahead.y + 0.5);
+      }
+
+      // Dust: a trail behind a moving machine, thicker in a slide and thin on a road; a spray off the job in hand.
+      if (dt > 0) {
+        const under = getTile(view.grid, Math.floor(body.x), Math.floor(body.y));
+        const paved = under === "o" || under === "B";
+        const pace = Math.abs(body.speed);
+        trail += (Math.min(1, pace / 2) * (paved ? 5 : 16) + Math.abs(body.slip ?? 0) * 30) * dt;
+        const fx = Math.sin(body.heading);
+        const fz = -Math.cos(body.heading);
+        const back = body.speed >= 0 ? -1 : 1;
+        while (trail >= 1) {
+          trail -= 1;
+          const across = (Math.random() - 0.5) * 0.5;
+          dust.puff(
+            body.x + fx * 0.34 * back - fz * across,
+            z + 0.05,
+            body.y + fz * 0.34 * back + fx * across,
+            fx * back * 0.35 * pace + (Math.random() - 0.5) * 0.4,
+            0.35 + Math.random() * 0.35,
+            fz * back * 0.35 * pace + (Math.random() - 0.5) * 0.4,
+            0.06 + Math.random() * 0.07,
+            dustOf(under),
+          );
+        }
+        if (view.work > 0 && view.work < 1) {
+          spray += 14 * dt;
+          const color = dustOf(getTile(view.grid, ahead.x, ahead.y));
+          while (spray >= 1) {
+            spray -= 1;
+            const px = ahead.x + 0.2 + Math.random() * 0.6;
+            const pz = ahead.y + 0.2 + Math.random() * 0.6;
+            dust.puff(px, heightAt(px, pz) + 0.08, pz, (Math.random() - 0.5) * 0.9, 0.7 + Math.random() * 0.8, (Math.random() - 0.5) * 0.9, 0.07 + Math.random() * 0.08, color);
+          }
+        }
+        dust.update(dt);
       }
 
       // Chase camera: behind and above the machine, easing after it so turns and stops are felt.
@@ -261,7 +393,10 @@ export function buildValley(scene: THREE.Scene, camera: THREE.PerspectiveCamera,
     },
     dispose() {
       for (const p of Object.values(props)) scene.remove(p.mesh);
-      scene.remove(landMesh, carrier, ring);
+      scene.remove(landMesh, carrier, ring, faceMesh);
+      faces.dispose();
+      faceMaterial.dispose();
+      dust.dispose();
       if (water) scene.remove(water);
       land.dispose();
       landMaterial.dispose();

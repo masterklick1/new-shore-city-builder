@@ -8,6 +8,8 @@ export type MachineModel = {
   tool: THREE.Object3D;
   /** Shown while the dump truck's bed is full. */
   load?: THREE.Object3D;
+  /** Front wheels that turn with the steering. */
+  steered: THREE.Object3D[];
 };
 
 // Machines are built nose toward -Z, one unit to a map tile, standing on y = 0.
@@ -29,6 +31,8 @@ function makeKit(): Kit {
       steel: mat("#8d949b", 0.4, 0.7),
       glass: mat("#9fc4d8", 0.15, 0.2),
       soil: mat("#7a5a3a", 1),
+      lamp: new THREE.MeshStandardMaterial({ color: "#fff3c8", roughness: 0.3, emissive: "#ffd98a", emissiveIntensity: 0.9 }),
+      beacon: new THREE.MeshStandardMaterial({ color: "#ff9a2e", roughness: 0.3, emissive: "#ff7a00", emissiveIntensity: 0.7 }),
     },
   };
 }
@@ -48,6 +52,13 @@ function build(id: VehicleId, kit: Kit): MachineModel {
     mesh.scale.set(width, radius, radius);
     mesh.position.set(x, radius, z);
     root.add(mesh);
+    return mesh;
+  };
+  const steered: THREE.Object3D[] = [];
+  /** A pair of headlights on the nose. */
+  const lamps = (halfWidth: number, y: number, z: number) => {
+    box(root, "lamp", 0.06, 0.045, 0.02, -halfWidth, y, z);
+    box(root, "lamp", 0.06, 0.045, 0.02, halfWidth, y, z);
   };
   const tracks = () => {
     box(root, "dark", 0.13, 0.17, 0.82, -0.25, 0.085, 0);
@@ -61,8 +72,11 @@ function build(id: VehicleId, kit: Kit): MachineModel {
     case "tractor": {
       wheel(0.2, 0.11, -0.25, 0.2);
       wheel(0.2, 0.11, 0.25, 0.2);
-      wheel(0.12, 0.08, -0.2, -0.27);
-      wheel(0.12, 0.08, 0.2, -0.27);
+      steered.push(wheel(0.12, 0.08, -0.2, -0.27), wheel(0.12, 0.08, 0.2, -0.27));
+      // Fenders over the big rear wheels.
+      box(root, "red", 0.13, 0.03, 0.34, -0.25, 0.42, 0.2);
+      box(root, "red", 0.13, 0.03, 0.34, 0.25, 0.42, 0.2);
+      lamps(0.08, 0.34, -0.375);
       box(root, "red", 0.24, 0.2, 0.46, 0, 0.3, -0.14);
       box(root, "dark", 0.3, 0.08, 0.3, 0, 0.26, 0.2);
       box(root, "glass", 0.28, 0.24, 0.26, 0, 0.5, 0.2);
@@ -80,12 +94,18 @@ function build(id: VehicleId, kit: Kit): MachineModel {
       box(root, "dark", 0.44, 0.2, 0.14, 0, 0.29, 0.38);
       box(root, "glass", 0.18, 0.22, 0.24, -0.12, 0.5, -0.04);
       box(root, "yellow", 0.2, 0.03, 0.26, -0.12, 0.625, -0.04);
+      box(root, "dark", 0.04, 0.14, 0.04, 0.14, 0.46, 0.3);
+      box(root, "beacon", 0.05, 0.04, 0.05, -0.12, 0.66, 0.04);
+      lamps(0.16, 0.33, -0.195);
       tool.position.set(0.08, 0.38, -0.14);
       const boom = box(tool, "yellow", 0.08, 0.09, 0.52, 0, 0.16, -0.22);
       boom.rotation.x = 0.62;
       const stick = box(tool, "yellow", 0.06, 0.07, 0.4, 0, 0.18, -0.56);
       stick.rotation.x = -0.9;
       box(tool, "steel", 0.16, 0.12, 0.13, 0, 0.0, -0.7);
+      // The hydraulic ram that lifts the boom.
+      const ram = box(tool, "steel", 0.03, 0.03, 0.3, 0, 0.06, -0.12);
+      ram.rotation.x = 0.95;
       break;
     }
     case "bulldozer": {
@@ -94,6 +114,10 @@ function build(id: VehicleId, kit: Kit): MachineModel {
       box(root, "glass", 0.3, 0.22, 0.26, 0, 0.49, 0.16);
       box(root, "yellow", 0.34, 0.03, 0.3, 0, 0.615, 0.16);
       box(root, "dark", 0.04, 0.16, 0.04, 0.1, 0.46, -0.14);
+      // The ripper at the tail.
+      box(root, "steel", 0.3, 0.06, 0.1, 0, 0.2, 0.37);
+      box(root, "steel", 0.04, 0.16, 0.04, 0, 0.12, 0.41);
+      lamps(0.13, 0.66, 0.0);
       tool.position.set(0, 0.16, -0.5);
       box(tool, "steel", 0.72, 0.26, 0.05, 0, 0, 0);
       box(tool, "yellow", 0.05, 0.06, 0.2, -0.3, -0.02, 0.1);
@@ -101,11 +125,15 @@ function build(id: VehicleId, kit: Kit): MachineModel {
       break;
     }
     case "dump": {
-      for (const z of [-0.3, 0.14, 0.34]) {
+      steered.push(wheel(0.11, 0.09, -0.21, -0.3), wheel(0.11, 0.09, 0.21, -0.3));
+      for (const z of [0.14, 0.34]) {
         wheel(0.11, 0.09, -0.21, z);
         wheel(0.11, 0.09, 0.21, z);
       }
       box(root, "dark", 0.34, 0.07, 0.9, 0, 0.18, 0);
+      box(root, "steel", 0.42, 0.05, 0.03, 0, 0.2, -0.455);
+      box(root, "steel", 0.03, 0.26, 0.03, 0.17, 0.5, -0.22);
+      lamps(0.14, 0.28, -0.445);
       box(root, "orange", 0.4, 0.2, 0.2, 0, 0.32, -0.34);
       box(root, "glass", 0.36, 0.14, 0.14, 0, 0.47, -0.33);
       box(root, "orange", 0.4, 0.03, 0.2, 0, 0.55, -0.34);
@@ -126,6 +154,8 @@ function build(id: VehicleId, kit: Kit): MachineModel {
       box(root, "yellow", 0.34, 0.03, 0.26, 0, 0.615, 0.18);
       box(root, "yellow", 0.04, 0.08, 0.4, -0.27, 0.22, -0.2);
       box(root, "yellow", 0.04, 0.08, 0.4, 0.27, 0.22, -0.2);
+      box(root, "beacon", 0.05, 0.04, 0.05, 0, 0.65, 0.18);
+      lamps(0.12, 0.36, -0.065);
       tool.position.set(0, 0.19, -0.3);
       const drum = new THREE.Mesh(kit.wheel, mats.steel);
       drum.scale.set(0.5, 0.19, 0.19);
@@ -133,11 +163,17 @@ function build(id: VehicleId, kit: Kit): MachineModel {
       break;
     }
     case "crane": {
-      for (const z of [-0.32, 0.08, 0.32]) {
+      steered.push(wheel(0.1, 0.08, -0.2, -0.32), wheel(0.1, 0.08, 0.2, -0.32));
+      for (const z of [0.08, 0.32]) {
         wheel(0.1, 0.08, -0.2, z);
         wheel(0.1, 0.08, 0.2, z);
       }
       box(root, "blue", 0.38, 0.12, 0.94, 0, 0.2, 0);
+      // Outrigger beams folded under the deck.
+      box(root, "steel", 0.46, 0.04, 0.05, 0, 0.14, -0.12);
+      box(root, "steel", 0.46, 0.04, 0.05, 0, 0.14, 0.46);
+      box(root, "beacon", 0.05, 0.04, 0.05, 0.1, 0.54, -0.36);
+      lamps(0.13, 0.3, -0.455);
       box(root, "blue", 0.36, 0.16, 0.18, 0, 0.34, -0.36);
       box(root, "glass", 0.32, 0.12, 0.12, 0, 0.46, -0.36);
       box(root, "yellow", 0.3, 0.14, 0.3, 0, 0.33, 0.22);
@@ -150,7 +186,7 @@ function build(id: VehicleId, kit: Kit): MachineModel {
       break;
     }
   }
-  return { root, tool, load };
+  return { root, tool, load, steered };
 }
 
 /** All six machines, sharing one set of geometries and materials. */

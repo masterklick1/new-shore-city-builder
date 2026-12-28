@@ -4,7 +4,7 @@ import { actionFor, applyWork, buyVehicle, JOB_PAY, newGame, upgradeVehicle } fr
 import { step } from "./physics";
 import { CHAPTERS, MACHINE_FOR } from "./story";
 import { vehicle, VEHICLES } from "./vehicles";
-import { countTiles, createWorld, getTile, N, setTile, SPAWN } from "./world";
+import { countTiles, createWorld, getTile, groundHeight, heightAt, N, setTile, SPAWN } from "./world";
 
 test("the story has 20 chapters in 4 acts of 5", () => {
   expect(CHAPTERS.length).toBe(20);
@@ -152,4 +152,21 @@ test("hard braking dives the nose and a full dump truck is slower off the line",
     return b.speed;
   };
   expect(launch(true)).toBeLessThan(launch(false));
+});
+
+test("a machine in a tunnel bore stands on the bore's floor, not up on the ridge", () => {
+  // Bore three tiles north into the ridge from the plain.
+  let grid = createWorld();
+  for (const y of [2, 1, 0]) grid = setTile(grid, 15, y, "t");
+  const mouth = groundHeight(grid, 15.5, 3.5);
+  for (const y of [2.5, 1.5, 0.5]) {
+    expect(Math.abs(groundHeight(grid, 15.5, y) - mouth)).toBeLessThan(0.3);
+    expect(heightAt(15.5, y)).toBeGreaterThan(groundHeight(grid, 15.5, y));
+  }
+  expect(heightAt(15.5, 0.5)).toBeGreaterThan(groundHeight(grid, 15.5, 0.5) + 1.5);
+  // Driving in from the mouth, the machine stays level with the plain all the way.
+  let body: Parameters<typeof step>[0] = { x: 15.5, y: 3.5, heading: 0, speed: 0, steer: 0 };
+  for (let i = 0; i < 240; i++) body = step(body, { throttle: 1, steer: 0 }, vehicle("excavator"), 1, grid, 1 / 60).body;
+  expect(body.y).toBeLessThan(1.5);
+  expect(Math.abs((body.z ?? 0) - mouth)).toBeLessThan(0.3);
 });

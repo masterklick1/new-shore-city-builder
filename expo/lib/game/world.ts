@@ -68,24 +68,31 @@ const smooth = (t: number) => {
   return c * c * (3 - 2 * c);
 };
 
-/**
- * Height of the bare land at a point, in tiles: rolling ground, a flat low swamp in the south, the river bed, and
- * ridges rising at the map's edges. It depends on the place only, never on what has been built there.
- */
-export function heightAt(x: number, y: number): number {
+/** The land before the ridges rise out of it: rolling ground, a flat low swamp in the south, and the river bed. */
+function plainAt(x: number, y: number): number {
   const inSwamp = smooth((x - 4) / 1.5) * smooth((17.5 - x) / 1.5) * smooth((y - 21) / 1.5) * smooth((28.5 - y) / 1.5);
   const hills = 0.16 * (1 + Math.sin(x * 0.45) * Math.cos(y * 0.37)) + 0.07 * (1 + Math.sin(x * 0.9 + y * 0.6));
-  let h = hills * (1 - 0.85 * inSwamp);
   const river = y < 16 ? 21 : 22;
-  h -= 0.75 * smooth(1 - Math.abs(x - river) / 1.15);
-  const ridge = Math.max(smooth((3.2 - y) / 3), smooth((1.2 - x) / 1.2), smooth((x - (N - 1.2)) / 1.2), smooth((y - (N - 1.2)) / 1.2));
-  return h + 2.4 * ridge;
+  return hills * (1 - 0.85 * inSwamp) - 0.75 * smooth(1 - Math.abs(x - river) / 1.15);
 }
 
-/** Height a machine stands at: the land, or the deck of a bridge. */
+/**
+ * Height of the bare land at a point, in tiles: the plain with ridges rising at the map's edges. It depends on the
+ * place only, never on what has been built there.
+ */
+export function heightAt(x: number, y: number): number {
+  const ridge = Math.max(smooth((3.2 - y) / 3), smooth((1.2 - x) / 1.2), smooth((x - (N - 1.2)) / 1.2), smooth((y - (N - 1.2)) / 1.2));
+  return plainAt(x, y) + 2.4 * ridge;
+}
+
+/** Floor of a tunnel bore: level with the plain, cut straight through the ridge above it. */
+export const boreFloor = (x: number, y: number) => plainAt(x, y);
+
+/** Height a machine stands at: the land, the deck of a bridge, or the floor of a tunnel bore. */
 export function groundHeight(grid: string, x: number, y: number): number {
   const tile = getTile(grid, Math.floor(x), Math.floor(y));
   if (tile === "B") return 0.06;
+  if (tile === "t") return boreFloor(x, y);
   return heightAt(x, y);
 }
 
