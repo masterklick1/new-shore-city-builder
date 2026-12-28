@@ -352,7 +352,9 @@ export default function PlayScreen() {
           onPress={startWork}
           className="active:opacity-80"
           style={{
-            minHeight: 56,
+            minHeight: landscape ? 44 : 56,
+            width: landscape ? 148 : undefined,
+            flexShrink: 0,
             borderRadius: 16,
             overflow: "hidden",
             alignItems: "center",
@@ -371,12 +373,12 @@ export default function PlayScreen() {
 
         <View style={{ flexDirection: "row", justifyContent: "space-between", gap: landscape ? 6 : 12 }}>
           <View style={{ flexDirection: "row", gap: 12 }}>
-            <HoldButton icon="arrow.left" label={t.left} onHold={(down) => holdControl("steer", -1, down)} />
-            <HoldButton icon="arrow.right" label={t.right} onHold={(down) => holdControl("steer", 1, down)} />
+            <HoldButton icon="arrow.left" label={t.left} compact={landscape} onHold={(down) => holdControl("steer", -1, down)} />
+            <HoldButton icon="arrow.right" label={t.right} compact={landscape} onHold={(down) => holdControl("steer", 1, down)} />
           </View>
           <View style={{ flexDirection: "row", gap: 12 }}>
-            <HoldButton icon="arrow.down" label={t.brake} onHold={(down) => holdControl("throttle", -1, down)} />
-            <HoldButton icon="arrow.up" label={t.gas} onHold={(down) => holdControl("throttle", 1, down)} />
+            <HoldButton icon="arrow.down" label={t.brake} compact={landscape} onHold={(down) => holdControl("throttle", -1, down)} />
+            <HoldButton icon="arrow.up" label={t.gas} compact={landscape} onHold={(down) => holdControl("throttle", 1, down)} />
           </View>
         </View>
       </View>
