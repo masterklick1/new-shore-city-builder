@@ -1,4 +1,4 @@
-import { useCallback, useRef, type RefObject } from "react";
+import { useCallback, useRef, useState, type RefObject } from "react";
 import { PanResponder, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 
 import { makeWater, Scene3D, type Scene3DApi } from "@/components/three";
@@ -17,10 +17,26 @@ type Props = {
 export function Valley3D({ advance, label, onFail }: Props) {
   const valley = useRef<ReturnType<typeof buildValley> | null>(null);
   const lastDrag = useRef({ x: 0, y: 0 });
+  const pinchDistance = useRef(0);
+  const [cabin, setCabin] = useState(false);
   const cameraPan = useRef(PanResponder.create({
-    onMoveShouldSetPanResponder: (_event, gesture) => Math.abs(gesture.dx) + Math.abs(gesture.dy) > 5,
-    onPanResponderGrant: () => { lastDrag.current = { x: 0, y: 0 }; },
-    onPanResponderMove: (_event, gesture) => {
+    onMoveShouldSetPanResponder: (event, gesture) => (event.nativeEvent.touches?.length ?? 0) >= 2 || Math.abs(gesture.dx) + Math.abs(gesture.dy) > 5,
+    onPanResponderGrant: (event) => {
+      lastDrag.current = { x: 0, y: 0 };
+      const touches = event.nativeEvent.touches ?? [];
+      pinchDistance.current = touches.length >= 2
+        ? Math.hypot(touches[0].pageX - touches[1].pageX, touches[0].pageY - touches[1].pageY)
+        : 0;
+    },
+    onPanResponderMove: (event, gesture) => {
+      const touches = event.nativeEvent.touches ?? [];
+      if (touches.length >= 2) {
+        const distance = Math.hypot(touches[0].pageX - touches[1].pageX, touches[0].pageY - touches[1].pageY);
+        if (pinchDistance.current > 0) valley.current?.zoom(distance - pinchDistance.current);
+        pinchDistance.current = distance;
+        return;
+      }
+      pinchDistance.current = 0;
       valley.current?.orbit(gesture.dx - lastDrag.current.x, gesture.dy - lastDrag.current.y);
       lastDrag.current = { x: gesture.dx, y: gesture.dy };
     },
@@ -37,6 +53,7 @@ export function Valley3D({ advance, label, onFail }: Props) {
     });
     const built = buildValley(scene, camera, water);
     built.update(advance.current(0), 0, 0);
+    built.setCabin(cabin);
     valley.current = built;
     markReady();
     return () => {
@@ -45,7 +62,7 @@ export function Valley3D({ advance, label, onFail }: Props) {
     };
     // `advance` is a ref: the scene is built once.
     // oxlint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [cabin]);
 
   const frame = useCallback((_api: Scene3DApi, dt: number, elapsed: number) => {
     valley.current?.update(advance.current(dt), dt, elapsed);
@@ -66,6 +83,9 @@ export function Valley3D({ advance, label, onFail }: Props) {
       style={StyleSheet.absoluteFill}
     />
     <View {...cameraPan.panHandlers} pointerEvents="box-only" style={StyleSheet.absoluteFill} />
+    <Pressable accessibilityRole="button" accessibilityLabel={cabin ? "Switch to exterior camera" : "Switch to cab camera"} onPress={() => { const next = !cabin; setCabin(next); valley.current?.setCabin(next); }} style={{ position: "absolute", right: 14, bottom: 162, minWidth: 42, height: 42, paddingHorizontal: 10, borderRadius: 21, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(15,20,24,0.88)" }}>
+      <Text style={{ color: "#ffffff", fontSize: 12, fontWeight: "700" }}>{cabin ? "EXT" : "CAB"}</Text>
+    </Pressable>
     <Pressable accessibilityRole="button" accessibilityLabel="Reset camera" onPress={() => valley.current?.resetCamera()} style={{ position: "absolute", right: 14, bottom: 112, width: 42, height: 42, borderRadius: 21, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(15,20,24,0.78)" }}>
       <Text style={{ color: "#ffffff", fontSize: 24, lineHeight: 28 }}>↺</Text>
     </Pressable>
