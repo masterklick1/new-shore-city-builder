@@ -4,7 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 
 import { applyWork, buyVehicle, newGame, upgradeVehicle, type GameState } from "./game/engine";
 import type { VehicleId } from "./game/vehicles";
-import { N, SPAWN } from "./game/world";
+import { getTile, isBlocking, N, SPAWN } from "./game/world";
 import { STRINGS, type Lang } from "./i18n";
 import { readSampleParam, SAMPLE_PARAM, sampleGame } from "./sample-data";
 import { shouldApplyHydratedSave } from "./persistence";
@@ -73,6 +73,15 @@ export function GameProvider({ children }: { children: ReactNode }) {
         const stored = JSON.parse(raw) as Partial<Save>;
         if (typeof stored.grid !== "string" || stored.grid.length !== N * N) return;
         const next = { ...fresh(), ...stored };
+        const pose = next.pose;
+        const poseIsValid =
+          Number.isFinite(pose?.x) &&
+          Number.isFinite(pose?.y) &&
+          Number.isFinite(pose?.heading) &&
+          !isBlocking(getTile(next.grid, Math.floor(pose.x), Math.floor(pose.y)));
+        // Old saves can leave the machine inside a tree, rock, river or building.
+        // Recover to the known clear starting pad instead of spawning permanently blocked.
+        if (!poseIsValid) next.pose = { ...SPAWN };
         if (!sampleMode.current) latest.current = next;
         setOwn(next);
       })
