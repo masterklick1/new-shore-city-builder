@@ -387,8 +387,8 @@ export function buildValley(scene: THREE.Scene, camera: THREE.PerspectiveCamera,
       // Exterior chase view or a driver-height cab view; both track the same live vehicle pose.
       const f = forward(body.heading + (cabinView ? 0 : cameraOrbit));
       if (cabinView) {
-        wantEye.set(body.x + f.x * 0.08, z + 1.22, body.y + f.y * 0.08);
-        wantLook.set(body.x + f.x * 5.5, z + 1.05, body.y + f.y * 5.5);
+        wantEye.set(body.x + f.x * 0.02, z + 0.88, body.y + f.y * 0.02);
+        wantLook.set(body.x + f.x * 6.5, z + 0.82, body.y + f.y * 6.5);
       } else {
         const eyeX = body.x - f.x * cameraDistance;
         const eyeZ = body.y - f.y * cameraDistance;
@@ -412,7 +412,7 @@ export function buildValley(scene: THREE.Scene, camera: THREE.PerspectiveCamera,
     },
     zoom(delta: number) {
       if (cabinView) return;
-      cameraDistance = THREE.MathUtils.clamp(cameraDistance - delta * 0.018, 3.0, 8.0);
+      cameraDistance = THREE.MathUtils.clamp(cameraDistance - delta * 0.018, 2.2, 10.5);
     },
     setCabin(enabled: boolean) {
       cabinView = enabled;
