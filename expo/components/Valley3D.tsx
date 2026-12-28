@@ -1,5 +1,5 @@
 import { useCallback, useRef, type RefObject } from "react";
-import { StyleSheet } from "react-native";
+import { Platform, StyleSheet } from "react-native";
 
 import { makeWater, Scene3D, type Scene3DApi } from "@/components/three";
 import { SPRITE } from "@/lib/sprites";
@@ -18,7 +18,7 @@ export function Valley3D({ advance, label, onFail }: Props) {
   const valley = useRef<ReturnType<typeof buildValley> | null>(null);
 
   const setup = useCallback(({ scene, camera, markReady }: Scene3DApi) => {
-    const water = makeWater(scene, {
+    const water = Platform.OS === "web" ? undefined : makeWater(scene, {
       level: VALLEY_WATER_LEVEL,
       size: 400,
       shallow: "#5aa7b8",
