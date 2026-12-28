@@ -233,7 +233,7 @@ export default function PlayScreen() {
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={t.back}
-          onPress={() => router.back()}
+          onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))}
           className="items-center justify-center active:opacity-60"
           style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: HUD.panel }}
         >
