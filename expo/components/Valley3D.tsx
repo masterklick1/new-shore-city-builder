@@ -9,12 +9,13 @@ type Props = {
   /** Advances the game by `dt` seconds and returns what to draw. Called once per frame, before drawing. */
   advance: RefObject<(dt: number) => ValleyView>;
   label: string;
+  onReturnToBase: () => void;
   /** The scene could not start on this phone: the caller falls back to the view from above. */
   onFail: () => void;
 };
 
 /** The valley in 3D, seen from behind the machine. */
-export function Valley3D({ advance, label, onFail }: Props) {
+export function Valley3D({ advance, label, onReturnToBase, onFail }: Props) {
   const valley = useRef<ReturnType<typeof buildValley> | null>(null);
   const lastDrag = useRef({ x: 0, y: 0 });
   const pinchDistance = useRef(0);
@@ -82,6 +83,9 @@ export function Valley3D({ advance, label, onFail }: Props) {
       style={StyleSheet.absoluteFill}
     />
     <View {...cameraPan.panHandlers} pointerEvents="box-only" style={StyleSheet.absoluteFill} />
+    <Pressable accessibilityRole="button" accessibilityLabel="Return vehicle to base" onPress={onReturnToBase} style={{ position: "absolute", left: 14, top: 68, width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(15,20,24,0.88)" }}>
+      <Text style={{ color: "#ffffff", fontSize: 19, fontWeight: "700" }}>⌂</Text>
+    </Pressable>
     <Pressable accessibilityRole="button" accessibilityLabel={cabin ? "Switch to exterior camera" : "Switch to cab camera"} onPress={() => { const next = !cabin; setCabin(next); valley.current?.setCabin(next); }} style={{ position: "absolute", right: 14, bottom: 162, minWidth: 42, height: 42, paddingHorizontal: 10, borderRadius: 21, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(15,20,24,0.88)" }}>
       <Text style={{ color: "#ffffff", fontSize: 12, fontWeight: "700" }}>{cabin ? "EXT" : "CAB"}</Text>
     </Pressable>
