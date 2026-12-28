@@ -1,3 +1,4 @@
+/// <reference lib="dom" />
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { StyleSheet, View } from "react-native";
 import * as THREE from "three";
