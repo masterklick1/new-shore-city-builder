@@ -39,3 +39,10 @@ cd <repository-name>
 npm i
 npm run dev
 ```
+
+## Current development notes
+
+- Vehicle visual pass: procedural 3D models for the tractor, excavator, bulldozer, dump truck, road roller and crane are being refined in a focused branch.
+- The visual pass must preserve vehicle dimensions, tool pivots, steering/wheel animation, game physics, purchases and saved-game data.
+- Browser Preview continues to use the existing painted-sprite fallback; 3D scene changes must not be described as visible in Preview until verified there.
+- Changes are kept in a separate pull request and are not deployed or merged automatically.

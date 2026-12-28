@@ -40,6 +40,78 @@ function makeKit(): Kit {
   };
 }
 
+
+/** Small shared details that break up the toy-like silhouettes without changing vehicle dimensions. */
+function addFinishDetails(root: THREE.Group, id: VehicleId, kit: Kit) {
+  const { mats } = kit;
+  const panel = (material: keyof Kit["mats"], w: number, h: number, d: number, x: number, y: number, z: number, rz = 0) => {
+    const mesh = new THREE.Mesh(kit.box, mats[material]);
+    mesh.scale.set(w, h, d);
+    mesh.position.set(x, y, z);
+    mesh.rotation.z = rz;
+    root.add(mesh);
+    return mesh;
+  };
+  const bolt = (x: number, y: number, z: number) => panel("steel", 0.025, 0.025, 0.018, x, y, z);
+  // Shared service details: access steps, side vents, rear lamps and protective trim.
+  panel("dark", 0.035, 0.13, 0.22, -0.235, 0.31, 0.18);
+  panel("dark", 0.035, 0.13, 0.22, 0.235, 0.31, 0.18);
+  panel("steel", 0.055, 0.035, 0.16, -0.29, 0.22, 0.02);
+  panel("steel", 0.055, 0.035, 0.16, 0.29, 0.22, 0.02);
+  panel("red", 0.055, 0.06, 0.025, -0.19, 0.28, 0.47);
+  panel("red", 0.055, 0.06, 0.025, 0.19, 0.28, 0.47);
+  for (let i = 0; i < 4; i++) {
+    panel("steel", 0.012, 0.11, 0.012, -0.12 + i * 0.035, 0.31, 0.285);
+  }
+  switch (id) {
+    case "tractor":
+      // Side engine cooling vents and reinforced front grille surround.
+      for (let i = 0; i < 5; i++) {
+        panel("dark", 0.018, 0.12, 0.012, -0.214, 0.43, -0.42 + i * 0.045);
+        panel("dark", 0.018, 0.12, 0.012, 0.214, 0.43, -0.42 + i * 0.045);
+      }
+      panel("steel", 0.46, 0.035, 0.045, 0, 0.245, -0.77);
+      bolt(-0.18, 0.245, -0.80); bolt(0.18, 0.245, -0.80);
+      break;
+    case "excavator":
+      // Counterweight trim, access steps and hydraulic service covers.
+      panel("dark", 0.46, 0.035, 0.12, 0, 0.36, 0.39);
+      panel("steel", 0.045, 0.22, 0.045, 0.27, 0.34, 0.02);
+      panel("steel", 0.045, 0.22, 0.045, -0.27, 0.34, 0.02);
+      panel("yellow", 0.08, 0.035, 0.18, 0.16, 0.31, -0.12);
+      break;
+    case "bulldozer":
+      // Heavy track guards, engine access panels and blade reinforcement.
+      panel("steel", 0.035, 0.22, 0.54, -0.34, 0.22, 0.02);
+      panel("steel", 0.035, 0.22, 0.54, 0.34, 0.22, 0.02);
+      panel("dark", 0.28, 0.035, 0.04, 0, 0.39, -0.25);
+      break;
+    case "dump":
+      // Cab door seams, mirror arms and rear chassis reinforcement.
+      panel("dark", 0.012, 0.22, 0.16, -0.205, 0.45, -0.34);
+      panel("dark", 0.012, 0.22, 0.16, 0.205, 0.45, -0.34);
+      panel("steel", 0.025, 0.025, 0.22, -0.25, 0.54, -0.27);
+      panel("steel", 0.025, 0.025, 0.22, 0.25, 0.54, -0.27);
+      break;
+    case "roller":
+      // Side guards and a textured-looking drum edge made from narrow shared strips.
+      panel("steel", 0.045, 0.12, 0.38, -0.28, 0.23, -0.2);
+      panel("steel", 0.045, 0.12, 0.38, 0.28, 0.23, -0.2);
+      panel("dark", 0.04, 0.035, 0.42, 0, 0.2, -0.3);
+      break;
+    case "crane":
+      // Outrigger pads, cab steps and counterweight safety markings.
+      panel("steel", 0.16, 0.045, 0.16, -0.32, 0.12, -0.12);
+      panel("steel", 0.16, 0.045, 0.16, 0.32, 0.12, -0.12);
+      panel("steel", 0.16, 0.045, 0.16, -0.32, 0.12, 0.42);
+      panel("steel", 0.16, 0.045, 0.16, 0.32, 0.12, 0.42);
+      panel("dark", 0.32, 0.025, 0.025, 0, 0.43, 0.33);
+      break;
+  }
+  // Visible fasteners on the upper service deck add scale cues at gameplay camera distance.
+  for (const x of [-0.16, 0.16]) for (const z of [-0.18, 0.18]) bolt(x, id === "tractor" ? 0.62 : 0.31, z);
+}
+
 function build(id: VehicleId, kit: Kit): MachineModel {
   const root = new THREE.Group();
   const { mats } = kit;
@@ -253,6 +325,7 @@ function build(id: VehicleId, kit: Kit): MachineModel {
       break;
     }
   }
+  addFinishDetails(root, id, kit);
   return { root, tool, load, steered, wheels };
 }
 
