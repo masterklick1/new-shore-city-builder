@@ -15,7 +15,7 @@ import { actionFor, workSeconds } from "@/lib/game/engine";
 import { step, targetTile, type Body } from "@/lib/game/physics";
 import { ACTS, CHAPTERS, FINALE, MACHINE_FOR } from "@/lib/game/story";
 import { speedBoost, vehicle } from "@/lib/game/vehicles";
-import { getTile } from "@/lib/game/world";
+import { getTile, SPAWN } from "@/lib/game/world";
 import { impact, success, tick } from "@/lib/haptics";
 import type { ValleyView } from "@/lib/scene/valley3d";
 import { ACTION, HINT, MACHINE_NAME, OBJECTIVE } from "@/lib/i18n";
@@ -236,7 +236,7 @@ export default function PlayScreen() {
       <StatusBar style="light" />
 
       {view3D ? (
-        <Valley3D advance={advance} label={t.name} onFail={() => setView3D(false)} />
+        <Valley3D advance={advance} label={t.name} onReturnToBase={() => { input.current = { throttle: 0, steer: 0 }; body.current = { ...SPAWN, speed: 0, steer: 0, slip: 0 }; setPose({ ...SPAWN }); }} onFail={() => setView3D(false)} />
       ) : (
         <>
           <Animated.View style={[{ position: "absolute", left: 0, top: 0 }, mapStyle]}>
@@ -307,8 +307,8 @@ export default function PlayScreen() {
 
       {/* Bottom: the machines you own, the tool, the pedals. */}
       <View style={{ position: "absolute", left: 12, right: 12, bottom: insets.bottom + 12, gap: landscape ? 8 : 12, flexDirection: landscape ? "row" : "column", alignItems: landscape ? "flex-end" : "stretch" }}>
-        <View style={{ flex: landscape ? 1 : undefined, maxWidth: landscape ? 190 : undefined, flexDirection: "row", alignItems: "center", gap: 8 }}>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flex: 1 }} contentContainerStyle={{ gap: 8 }}>
+        <View style={{ flex: landscape ? 1 : undefined, maxWidth: landscape ? 260 : undefined, flexDirection: "row", alignItems: "center", gap: 8 }}>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flex: 1 }} contentContainerStyle={{ gap: 8, paddingRight: 8 }}>
             {save.owned.map((id) => {
               const selected = id === save.machine;
               return (
@@ -324,20 +324,20 @@ export default function PlayScreen() {
                   }}
                   className="items-center justify-center active:opacity-70"
                   style={{
-                    width: 52,
-                    height: 52,
+                    width: landscape ? 46 : 52,
+                    height: landscape ? 46 : 52,
                     borderRadius: 14,
                     backgroundColor: selected ? HUD.yellow : HUD.panel,
                     borderWidth: 1,
                     borderColor: selected ? HUD.yellow : HUD.track,
                   }}
                 >
-                  <Image source={MACHINE_SPRITE[id]} contentFit="contain" style={{ width: 40, height: 40 }} />
+                  <Image source={MACHINE_SPRITE[id]} contentFit="contain" style={{ width: landscape ? 36 : 40, height: landscape ? 36 : 40 }} />
                 </Pressable>
               );
             })}
           </ScrollView>
-          <View style={{ backgroundColor: HUD.panel, borderRadius: 14, height: 52, paddingHorizontal: 12, justifyContent: "center", alignItems: "flex-end" }}>
+          <View style={{ backgroundColor: HUD.panel, borderRadius: 14, height: landscape ? 46 : 52, paddingHorizontal: 10, justifyContent: "center", alignItems: "flex-end" }}>
             <Text style={{ color: HUD.ink, fontFamily: DISPLAY, fontSize: 20, lineHeight: 24, fontVariant: ["tabular-nums"] }}>{speed}</Text>
             <Text style={{ color: HUD.inkSoft, fontSize: 11, lineHeight: 13 }}>{t.speed}</Text>
           </View>
@@ -349,8 +349,8 @@ export default function PlayScreen() {
           onPress={startWork}
           className="active:opacity-80"
           style={{
-            minHeight: landscape ? 44 : 56,
-            width: landscape ? 148 : undefined,
+            minHeight: landscape ? 44 : 52,
+            width: landscape ? 132 : undefined,
             flexShrink: 0,
             borderRadius: 16,
             overflow: "hidden",
