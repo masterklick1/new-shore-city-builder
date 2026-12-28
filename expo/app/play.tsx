@@ -45,7 +45,6 @@ export default function PlayScreen() {
   const [view3D, setView3D] = useState(true);
   const [target, setTarget] = useState(() => targetTile(body.current));
   const [speed, setSpeed] = useState(0);
-  const [controlDebug, setControlDebug] = useState({ throttle: 0, steer: 0, speed: 0, x: body.current.x, y: body.current.y, heading: body.current.heading, last: "—" });
   const [working, setWorking] = useState(false);
   // The chapter just finished, shown on the board until the player goes on.
   const [finished, setFinished] = useState<number | null>(null);
@@ -92,7 +91,6 @@ export default function PlayScreen() {
       if (now - shown.current.hudAt > 250) {
         shown.current.hudAt = now;
         setSpeed(Math.round(Math.abs(result.body.speed) * 9));
-        setControlDebug((previous) => ({ ...previous, throttle: input.current.throttle, steer: input.current.steer, speed: Number(result.body.speed.toFixed(3)), x: Number(result.body.x.toFixed(2)), y: Number(result.body.y.toFixed(2)), heading: Number(result.body.heading.toFixed(2)) }));
       }
     }
     const work = job.current ? Math.min(1, (Date.now() - job.current.start) / job.current.ms) : 0;
@@ -195,7 +193,6 @@ export default function PlayScreen() {
 
   const holdControl = (axis: "throttle" | "steer", value: number, down: boolean) => {
     input.current[axis] = down ? value : input.current[axis] === value ? 0 : input.current[axis];
-    setControlDebug((previous) => ({ ...previous, [axis]: input.current[axis], last: `${axis} ${down ? "DOWN" : "UP"}` }));
   };
 
   const startWork = () => {
@@ -381,14 +378,6 @@ export default function PlayScreen() {
             <HoldButton icon="arrow.up" label={t.gas} compact={landscape} onHold={(down) => holdControl("throttle", 1, down)} />
           </View>
         </View>
-      </View>
-
-      <View pointerEvents="none" style={{ position: "absolute", right: 12, top: insets.top + 66, backgroundColor: "rgba(10,14,18,0.88)", borderRadius: 10, paddingHorizontal: 10, paddingVertical: 7, zIndex: 20 }}>
-        <Text style={{ color: "#ffffff", fontSize: 10, lineHeight: 14, fontVariant: ["tabular-nums"] }}>DEBUG {controlDebug.last}</Text>
-        <Text style={{ color: "#ffffff", fontSize: 10, lineHeight: 14, fontVariant: ["tabular-nums"] }}>газ {controlDebug.throttle} · руль {controlDebug.steer}</Text>
-        <Text style={{ color: "#ffffff", fontSize: 10, lineHeight: 14, fontVariant: ["tabular-nums"] }}>скорость {controlDebug.speed}</Text>
-        <Text style={{ color: "#ffffff", fontSize: 10, lineHeight: 14, fontVariant: ["tabular-nums"] }}>X {controlDebug.x} · Y {controlDebug.y}</Text>
-        <Text style={{ color: "#ffffff", fontSize: 10, lineHeight: 14, fontVariant: ["tabular-nums"] }}>курс {controlDebug.heading}</Text>
       </View>
 
       {done ? (
