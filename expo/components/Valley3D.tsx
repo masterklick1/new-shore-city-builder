@@ -53,7 +53,6 @@ export function Valley3D({ advance, label, onFail }: Props) {
     });
     const built = buildValley(scene, camera, water);
     built.update(advance.current(0), 0, 0);
-    built.setCabin(cabin);
     valley.current = built;
     markReady();
     return () => {
@@ -62,7 +61,7 @@ export function Valley3D({ advance, label, onFail }: Props) {
     };
     // `advance` is a ref: the scene is built once.
     // oxlint-disable-next-line react-hooks/exhaustive-deps
-  }, [cabin]);
+  }, []);
 
   const frame = useCallback((_api: Scene3DApi, dt: number, elapsed: number) => {
     valley.current?.update(advance.current(dt), dt, elapsed);
