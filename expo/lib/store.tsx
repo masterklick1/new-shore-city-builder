@@ -7,6 +7,7 @@ import type { VehicleId } from "./game/vehicles";
 import { N, SPAWN } from "./game/world";
 import { STRINGS, type Lang } from "./i18n";
 import { readSampleParam, SAMPLE_PARAM, sampleGame } from "./sample-data";
+import { shouldApplyHydratedSave } from "./persistence";
 
 const KEY = "newshore.save.v1";
 
@@ -44,12 +45,15 @@ export function GameProvider({ children }: { children: ReactNode }) {
   const save = sampleOn ? sample : own;
   const latest = useRef(save);
   const sampleMode = useRef(sampleOn);
+  // Any player action wins over a storage read that started before that action.
+  const mutationRevision = useRef(0);
   if (sampleMode.current !== sampleOn) {
     sampleMode.current = sampleOn;
     latest.current = save;
   }
 
   const commit = useCallback((next: Save) => {
+    mutationRevision.current += 1;
     latest.current = next;
     if (sampleMode.current) {
       setSample(next);
@@ -60,8 +64,11 @@ export function GameProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
+    const revisionAtStart = mutationRevision.current;
     AsyncStorage.getItem(KEY)
       .then((raw) => {
+        // A player may act while AsyncStorage is reading. Never replace newer in-memory state.
+        if (!shouldApplyHydratedSave(revisionAtStart, mutationRevision.current)) return;
         if (!raw) return;
         const stored = JSON.parse(raw) as Partial<Save>;
         if (typeof stored.grid !== "string" || stored.grid.length !== N * N) return;
@@ -101,7 +108,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
     [save, ready, commit],
   );
 
-  return <StoreContext.Provider value={store}>{children}</StoreContext.Provider>;
+  return <StoreContext.Provider value={store}>{ready ? children : null}</StoreContext.Provider>;
 }
 
 export function useGame(): Store {

@@ -74,13 +74,13 @@ function build(id: VehicleId, kit: Kit): MachineModel {
       wheel(0.2, 0.11, 0.25, 0.2);
       steered.push(wheel(0.12, 0.08, -0.2, -0.27), wheel(0.12, 0.08, 0.2, -0.27));
       // Fenders over the big rear wheels.
-      box(root, "red", 0.13, 0.03, 0.34, -0.25, 0.42, 0.2);
-      box(root, "red", 0.13, 0.03, 0.34, 0.25, 0.42, 0.2);
+      box(root, "yellow", 0.13, 0.03, 0.34, -0.25, 0.42, 0.2);
+      box(root, "yellow", 0.13, 0.03, 0.34, 0.25, 0.42, 0.2);
       lamps(0.08, 0.34, -0.375);
-      box(root, "red", 0.24, 0.2, 0.46, 0, 0.3, -0.14);
+      box(root, "yellow", 0.24, 0.2, 0.46, 0, 0.3, -0.14);
       box(root, "dark", 0.3, 0.08, 0.3, 0, 0.26, 0.2);
       box(root, "glass", 0.28, 0.24, 0.26, 0, 0.5, 0.2);
-      box(root, "red", 0.32, 0.03, 0.3, 0, 0.635, 0.2);
+      box(root, "yellow", 0.32, 0.03, 0.3, 0, 0.635, 0.2);
       box(root, "dark", 0.03, 0.22, 0.03, 0.07, 0.5, -0.26);
       tool.position.set(0, 0.22, -0.4);
       box(tool, "steel", 0.05, 0.05, 0.22, -0.12, 0, -0.08);

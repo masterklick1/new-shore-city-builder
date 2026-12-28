@@ -40,8 +40,8 @@ export default function PlayScreen() {
   const live = useRef({ grid: save.grid, machine: save.machine, level: save.upgrades[save.machine] ?? 0, halted: false, loaded: save.loaded, canWork: false });
   // The job in hand, for the tool's swing in 3D.
   const job = useRef<{ start: number; ms: number } | null>(null);
-  // 3D runs on the phone; the browser preview, and a phone where the scene cannot start, get the view from above.
-  const [view3D, setView3D] = useState(Platform.OS !== "web");
+  // Try the 3D scene on every platform; fall back to the map only if the renderer fails.
+  const [view3D, setView3D] = useState(true);
   const [target, setTarget] = useState(() => targetTile(body.current));
   const [speed, setSpeed] = useState(0);
   const [working, setWorking] = useState(false);
@@ -233,7 +233,7 @@ export default function PlayScreen() {
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={t.back}
-          onPress={() => router.back()}
+          onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))}
           className="items-center justify-center active:opacity-60"
           style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: HUD.panel }}
         >
