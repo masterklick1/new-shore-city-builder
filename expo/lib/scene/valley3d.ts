@@ -309,7 +309,7 @@ export function buildValley(scene: THREE.Scene, camera: THREE.PerspectiveCamera,
   const wantLook = new THREE.Vector3();
   let cameraOrbit = 0;
   let cameraPitch = 0;
-  let cameraDistance = 3.1;
+  let cameraDistance = 4.4;
   let cabinView = false;
 
   return {
@@ -412,7 +412,7 @@ export function buildValley(scene: THREE.Scene, camera: THREE.PerspectiveCamera,
     },
     zoom(delta: number) {
       if (cabinView) return;
-      cameraDistance = THREE.MathUtils.clamp(cameraDistance - delta * 0.012, 2.0, 6.5);
+      cameraDistance = THREE.MathUtils.clamp(cameraDistance - delta * 0.018, 3.0, 8.0);
     },
     setCabin(enabled: boolean) {
       cabinView = enabled;
@@ -421,7 +421,7 @@ export function buildValley(scene: THREE.Scene, camera: THREE.PerspectiveCamera,
     resetCamera() {
       cameraOrbit = 0;
       cameraPitch = 0;
-      cameraDistance = 3.1;
+      cameraDistance = 4.4;
       first = true;
     },
     dispose() {
