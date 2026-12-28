@@ -70,22 +70,52 @@ function build(id: VehicleId, kit: Kit): MachineModel {
 
   switch (id) {
     case "tractor": {
-      wheel(0.2, 0.11, -0.25, 0.2);
-      wheel(0.2, 0.11, 0.25, 0.2);
-      steered.push(wheel(0.12, 0.08, -0.2, -0.27), wheel(0.12, 0.08, 0.2, -0.27));
-      // Fenders over the big rear wheels.
-      box(root, "yellow", 0.13, 0.03, 0.34, -0.25, 0.42, 0.2);
-      box(root, "yellow", 0.13, 0.03, 0.34, 0.25, 0.42, 0.2);
-      lamps(0.08, 0.34, -0.375);
-      box(root, "yellow", 0.24, 0.2, 0.46, 0, 0.3, -0.14);
-      box(root, "dark", 0.3, 0.08, 0.3, 0, 0.26, 0.2);
-      box(root, "glass", 0.28, 0.24, 0.26, 0, 0.5, 0.2);
-      box(root, "yellow", 0.32, 0.03, 0.3, 0, 0.635, 0.2);
-      box(root, "dark", 0.03, 0.22, 0.03, 0.07, 0.5, -0.26);
-      tool.position.set(0, 0.22, -0.4);
-      box(tool, "steel", 0.05, 0.05, 0.22, -0.12, 0, -0.08);
-      box(tool, "steel", 0.05, 0.05, 0.22, 0.12, 0, -0.08);
-      box(tool, "yellow", 0.34, 0.07, 0.05, 0, 0, 0.02);
+      // A more recognisable agricultural tractor silhouette: oversized rear tyres,
+      // narrow steer axle, long bonnet and a framed glazed cab.
+      wheel(0.29, 0.15, -0.29, 0.22);
+      wheel(0.29, 0.15, 0.29, 0.22);
+      steered.push(wheel(0.17, 0.105, -0.22, -0.34), wheel(0.17, 0.105, 0.22, -0.34));
+
+      // Rear axle, chassis and sculpted bonnet.
+      box(root, "dark", 0.48, 0.12, 0.72, 0, 0.25, 0.12);
+      box(root, "yellow", 0.42, 0.32, 0.58, 0, 0.43, -0.28);
+      box(root, "yellow", 0.38, 0.22, 0.26, 0, 0.39, -0.66);
+      box(root, "dark", 0.4, 0.12, 0.035, 0, 0.35, -0.80);
+      // Front grille and bumper.
+      box(root, "dark", 0.27, 0.16, 0.025, 0, 0.40, -0.815);
+      for (let i = 0; i < 5; i++) box(root, "steel", 0.012, 0.13, 0.012, -0.10 + i * 0.05, 0.40, -0.832);
+      box(root, "steel", 0.5, 0.07, 0.12, 0, 0.20, -0.72);
+      lamps(0.16, 0.53, -0.79);
+
+      // Rear mudguards follow the large tyres.
+      box(root, "yellow", 0.19, 0.045, 0.48, -0.29, 0.54, 0.20);
+      box(root, "yellow", 0.19, 0.045, 0.48, 0.29, 0.54, 0.20);
+      box(root, "yellow", 0.045, 0.18, 0.40, -0.38, 0.46, 0.20);
+      box(root, "yellow", 0.045, 0.18, 0.40, 0.38, 0.46, 0.20);
+
+      // Cab glass and visible structural pillars.
+      box(root, "glass", 0.48, 0.42, 0.42, 0, 0.79, 0.18);
+      box(root, "dark", 0.035, 0.48, 0.035, -0.24, 0.79, -0.02);
+      box(root, "dark", 0.035, 0.48, 0.035, 0.24, 0.79, -0.02);
+      box(root, "dark", 0.035, 0.48, 0.035, -0.24, 0.79, 0.39);
+      box(root, "dark", 0.035, 0.48, 0.035, 0.24, 0.79, 0.39);
+      box(root, "yellow", 0.53, 0.045, 0.49, 0, 1.04, 0.18);
+      // Exhaust stack, air intake, mirrors and roof beacon.
+      box(root, "dark", 0.035, 0.28, 0.035, 0.13, 0.70, -0.48);
+      box(root, "steel", 0.055, 0.025, 0.055, 0.13, 0.85, -0.48);
+      box(root, "dark", 0.025, 0.20, 0.025, -0.30, 0.77, 0.02);
+      box(root, "dark", 0.025, 0.20, 0.025, 0.30, 0.77, 0.02);
+      box(root, "steel", 0.10, 0.055, 0.035, -0.34, 0.87, 0.02);
+      box(root, "steel", 0.10, 0.055, 0.035, 0.34, 0.87, 0.02);
+      box(root, "beacon", 0.07, 0.06, 0.07, 0, 1.10, 0.18);
+
+      // Three-point hitch and rear implement.
+      box(root, "steel", 0.045, 0.20, 0.045, -0.16, 0.20, 0.52);
+      box(root, "steel", 0.045, 0.20, 0.045, 0.16, 0.20, 0.52);
+      tool.position.set(0, 0.22, 0.52);
+      box(tool, "steel", 0.05, 0.05, 0.28, -0.14, 0, 0.08);
+      box(tool, "steel", 0.05, 0.05, 0.28, 0.14, 0, 0.08);
+      box(tool, "yellow", 0.40, 0.08, 0.07, 0, 0, 0.23);
       break;
     }
     case "excavator": {
