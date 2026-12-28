@@ -307,6 +307,8 @@ export function buildValley(scene: THREE.Scene, camera: THREE.PerspectiveCamera,
   const look = new THREE.Vector3();
   const wantEye = new THREE.Vector3();
   const wantLook = new THREE.Vector3();
+  let cameraOrbit = 0;
+  let cameraPitch = 0;
 
   return {
     update(view: ValleyView, dt: number, elapsed: number) {
@@ -391,7 +393,7 @@ export function buildValley(scene: THREE.Scene, camera: THREE.PerspectiveCamera,
       camera.position.copy(eye);
       camera.lookAt(look);
     },
-    dispose() {
+    orbit(dx: number, dy: number) {\n      cameraOrbit -= dx * 0.008;\n      cameraPitch = THREE.MathUtils.clamp(cameraPitch + dy * 0.004, -0.35, 0.7);\n    },\n    resetCamera() {\n      cameraOrbit = 0;\n      cameraPitch = 0;\n    },\n    dispose() {
       for (const p of Object.values(props)) scene.remove(p.mesh);
       scene.remove(landMesh, carrier, ring, faceMesh);
       faces.dispose();
