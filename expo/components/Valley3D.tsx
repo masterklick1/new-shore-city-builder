@@ -1,5 +1,5 @@
 import { useCallback, useRef, type RefObject } from "react";
-import { PanResponder, Platform, StyleSheet, View } from "react-native";
+import { PanResponder, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 
 import { makeWater, Scene3D, type Scene3DApi } from "@/components/three";
 import { SPRITE } from "@/lib/sprites";
@@ -66,6 +66,9 @@ export function Valley3D({ advance, label, onFail }: Props) {
       style={StyleSheet.absoluteFill}
     />
     <View {...cameraPan.panHandlers} pointerEvents="box-only" style={StyleSheet.absoluteFill} />
+    <Pressable accessibilityRole="button" accessibilityLabel="Reset camera" onPress={() => valley.current?.resetCamera()} style={{ position: "absolute", right: 14, bottom: 112, width: 42, height: 42, borderRadius: 21, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(15,20,24,0.78)" }}>
+      <Text style={{ color: "#ffffff", fontSize: 24, lineHeight: 28 }}>↺</Text>
+    </Pressable>
     </View>
   );
 }
