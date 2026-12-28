@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { StyleSheet, View } from "react-native";
 import * as THREE from "three";
 
@@ -43,7 +43,7 @@ export function Scene3D(props: Scene3DProps) {
       camera.position.set(...(cameraProps?.position ?? [0, 2, 6]));
       camera.lookAt(...(cameraProps?.target ?? [0, 0, 0]));
       if (live.current.background !== "transparent") {
-        scene.background = new THREE.Color(live.current.background ?? "#000000");
+        scene.background = new THREE.Color(live.current.background ?? live.current.look?.horizon ?? "#000000");
       }
       renderer = new THREE.WebGLRenderer({ antialias: true, alpha: live.current.background === "transparent" });
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
@@ -122,7 +122,7 @@ export function Scene3D(props: Scene3DProps) {
 
   return (
     <View style={[styles.fill, props.style]}>
-      <div ref={host} style={styles.canvas as React.CSSProperties} />
+      <div ref={host} style={styles.canvas as CSSProperties} />
       <View pointerEvents="box-none" style={StyleSheet.absoluteFill}>{props.children}</View>
     </View>
   );
