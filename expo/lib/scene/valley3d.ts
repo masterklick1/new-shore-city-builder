@@ -395,7 +395,15 @@ export function buildValley(scene: THREE.Scene, camera: THREE.PerspectiveCamera,
       camera.position.copy(eye);
       camera.lookAt(look);
     },
-    orbit(dx: number, dy: number) {\n      cameraOrbit -= dx * 0.008;\n      cameraPitch = THREE.MathUtils.clamp(cameraPitch + dy * 0.004, -0.35, 0.7);\n    },\n    resetCamera() {\n      cameraOrbit = 0;\n      cameraPitch = 0;\n    },\n    dispose() {
+    orbit(dx: number, dy: number) {
+      cameraOrbit -= dx * 0.008;
+      cameraPitch = THREE.MathUtils.clamp(cameraPitch + dy * 0.004, -0.35, 0.7);
+    },
+    resetCamera() {
+      cameraOrbit = 0;
+      cameraPitch = 0;
+    },
+    dispose() {
       for (const p of Object.values(props)) scene.remove(p.mesh);
       scene.remove(landMesh, carrier, ring, faceMesh);
       faces.dispose();
