@@ -11,6 +11,7 @@ import { HoldButton } from "@/components/HoldButton";
 import { useToast } from "@/components/ui/Toast";
 import { Valley3D } from "@/components/Valley3D";
 import { ValleyMap } from "@/components/ValleyMap";
+import { machineAudio } from "@/lib/audio/machine-audio";
 import { actionFor, workSeconds } from "@/lib/game/engine";
 import { step, targetTile, type Body } from "@/lib/game/physics";
 import { ACTS, CHAPTERS, FINALE, MACHINE_FOR } from "@/lib/game/story";
@@ -80,6 +81,7 @@ export default function PlayScreen() {
         result.body.slip = 0;
       }
       if (result.bumped) impact();
+      machineAudio.drive(result.body.speed / (vehicle(state.machine).maxSpeed * speedBoost(state.level)), controls.throttle);
       body.current = result.body;
       const ahead = targetTile(result.body);
       if (ahead.x !== shown.current.x || ahead.y !== shown.current.y) {
@@ -160,6 +162,13 @@ export default function PlayScreen() {
     [],
   );
 
+  // The machine in hand is the one heard; the one before it is stopped and freed.
+  useEffect(() => {
+    machineAudio.select(save.machine);
+  }, [save.machine]);
+  // Leaving the cab silences and frees every sound.
+  useEffect(() => () => machineAudio.release(), []);
+
   useEffect(() => {
     setTimeLeft(CHAPTERS[save.chapter]?.timeLimit ?? 0);
   }, [save.chapter]);
@@ -202,6 +211,7 @@ export default function PlayScreen() {
     setWorking(true);
     job.current = { start: Date.now(), ms };
     tick();
+    machineAudio.workStart(action.kind);
     progress.value = 0;
     progress.value = withTiming(1, { duration: ms, easing: Easing.linear });
     setTimeout(() => {
@@ -210,6 +220,7 @@ export default function PlayScreen() {
       cancelAnimation(progress);
       progress.value = 0;
       job.current = null;
+      machineAudio.workEnd();
       setWorking(false);
       if (!result) return;
       if (result.completed) {

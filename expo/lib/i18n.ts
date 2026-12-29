@@ -41,6 +41,12 @@ const ru = {
   speed: "км/ч",
   full: "Кузов полон",
   empty: "Кузов пуст",
+  sound: "Звук",
+  soundOn: "Звук техники",
+  soundOnHint: "Двигатель, ход и работа машины",
+  volume: "Громкость",
+  quieter: "Тише",
+  louder: "Громче",
 } as const;
 
 const en: Record<keyof typeof ru, unknown> = {
@@ -80,6 +86,12 @@ const en: Record<keyof typeof ru, unknown> = {
   speed: "km/h",
   full: "Bed is full",
   empty: "Bed is empty",
+  sound: "Sound",
+  soundOn: "Machine sounds",
+  soundOnHint: "Engine, driving and the machine at work",
+  volume: "Volume",
+  quieter: "Quieter",
+  louder: "Louder",
 };
 
 export const STRINGS = { ru, en: en as typeof ru } as const;

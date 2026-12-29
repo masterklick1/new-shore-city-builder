@@ -29,7 +29,15 @@
       "expo-web-browser",
       "expo-image",
       "expo-font",
-      "react-native-webgpu"
+      "react-native-webgpu",
+      [
+        "expo-audio",
+        {
+          "microphonePermission": false,
+          "recordAudioAndroid": false,
+          "enableBackgroundPlayback": false
+        }
+      ]
     ],
     "android": {
       "package": "app.newshorecitybuilder.gdnjq4",

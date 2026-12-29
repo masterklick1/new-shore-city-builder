@@ -7,6 +7,7 @@ import { Pressable, ScrollView, Text as RNText, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { LangSwitch } from "@/components/LangSwitch";
+import { SoundSettings } from "@/components/SoundSettings";
 import { Text } from "@/components/ui/Text";
 import { ACTS, CHAPTERS, MACHINE_FOR } from "@/lib/game/story";
 import { VEHICLES } from "@/lib/game/vehicles";
@@ -133,6 +134,10 @@ export default function ValleyScreen() {
             );
           })}
         </ScrollView>
+
+        <View style={readable} className="mt-pause px-margin">
+          <SoundSettings />
+        </View>
 
         {/* The whole story, act by act. */}
         <View style={readable} className="mt-pause px-margin">
