@@ -30,6 +30,10 @@ let pushedAt = 0;
 let nativeModuleWarningShown = false;
 const pushed = new Map<Player, { volume: number; rate: number }>();
 
+function warnAudio(message: string, error?: unknown) {
+  if (__DEV__) console.warn(`[machine-audio] ${message}`, error ?? "");
+}
+
 const safe = (run: () => void, context = "Native audio operation") => {
   try { run(); } catch (error) { warnAudio(`${context} failed.`, error); }
 };
