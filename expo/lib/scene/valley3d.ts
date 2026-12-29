@@ -143,6 +143,11 @@ export function buildValley(scene: THREE.Scene, camera: THREE.PerspectiveCamera,
     door: new THREE.BoxGeometry(0.15, 0.25, 0.035),
     deck: new THREE.BoxGeometry(1, 0.08, 1),
     flag: new THREE.BoxGeometry(0.5, 0.5, 0.5).translate(0, 0.25, 0),
+    campTrailer: new THREE.BoxGeometry(0.46, 0.26, 0.32).translate(0, 0.2, 0),
+    campTrailerRoof: new THREE.BoxGeometry(0.5, 0.06, 0.36).translate(0, 0.36, 0),
+    campWheel: new THREE.CylinderGeometry(0.065, 0.065, 0.04, 8).rotateZ(Math.PI / 2).translate(0, 0.07, 0),
+    campAwning: new THREE.BoxGeometry(0.34, 0.045, 0.4).translate(0, 0.43, 0),
+    campPost: new THREE.BoxGeometry(0.045, 0.42, 0.045).translate(0, 0.21, 0),
     post: new THREE.BoxGeometry(0.09, 1.1, 0.09).translate(0, 0.55, 0),
     lintel: new THREE.BoxGeometry(1.02, 0.1, 0.12).translate(0, 1.12, 0),
     contact: new THREE.CircleGeometry(1, 12).rotateX(-Math.PI / 2),
@@ -162,6 +167,11 @@ export function buildValley(scene: THREE.Scene, camera: THREE.PerspectiveCamera,
     door: flat("#765036", 0.85),
     deck: flat("#9a7448", 0.8),
     flag: flat("#f5b800", 0.6),
+    campTrailer: flat("#d9d2bd", 0.82),
+    campTrailerRoof: flat("#586b70", 0.72),
+    campWheel: flat("#252a2c", 0.95),
+    campAwning: flat("#b66b35", 0.8),
+    campPost: flat("#6f573e", 0.9),
     timber: flat("#8a6a44", 0.9),
     contact: new THREE.MeshBasicMaterial({ color: "#1c2416", transparent: true, opacity: 0.3, depthWrite: false }),
     ring: new THREE.MeshBasicMaterial({ color: "#f5b800", transparent: true, opacity: 0.9, depthWrite: false }),
@@ -180,6 +190,11 @@ export function buildValley(scene: THREE.Scene, camera: THREE.PerspectiveCamera,
     door: makeProps(scene, geometries.door, materials.door, all),
     deck: makeProps(scene, geometries.deck, materials.deck, all),
     flag: makeProps(scene, geometries.flag, materials.flag, 1),
+    campTrailer: makeProps(scene, geometries.campTrailer, materials.campTrailer, 1),
+    campTrailerRoof: makeProps(scene, geometries.campTrailerRoof, materials.campTrailerRoof, 1),
+    campWheel: makeProps(scene, geometries.campWheel, materials.campWheel, 2),
+    campAwning: makeProps(scene, geometries.campAwning, materials.campAwning, 1),
+    campPost: makeProps(scene, geometries.campPost, materials.campPost, 2),
     post: makeProps(scene, geometries.post, materials.timber, 128),
     lintel: makeProps(scene, geometries.lintel, materials.timber, 64),
     // The dark patch where a tree, a rock or a house meets the ground.
@@ -237,7 +252,18 @@ export function buildValley(scene: THREE.Scene, camera: THREE.PerspectiveCamera,
           props.door.place(cx, h + 0.13, cz - 0.38, 0, 1, 1);
           props.contact.place(cx, h + 0.03, cz, 0, 0.62, 1);
         } else if (tile === "B") props.deck.place(cx, 0.02, cz, 0, 1, 1);
-        else if (tile === "c") props.flag.place(cx, h, cz, 0, 1, 1);
+        else if (tile === "c") {
+          // A compact builders' base: trailer, covered unloading bay and a visible site flag.
+          props.deck.place(cx + 0.16, h + 0.015, cz, 0, 0.58, 0.48);
+          props.campTrailer.place(cx - 0.2, h, cz - 0.12, 0, 1, 1);
+          props.campTrailerRoof.place(cx - 0.2, h, cz - 0.12, 0, 1, 1);
+          props.campWheel.place(cx - 0.2, h, cz - 0.28, 0, 1, 1);
+          props.campWheel.place(cx - 0.2, h, cz + 0.04, 0, 1, 1);
+          props.campAwning.place(cx + 0.22, h, cz - 0.04, 0, 1, 1);
+          props.campPost.place(cx + 0.08, h, cz - 0.2, 0, 1, 1);
+          props.campPost.place(cx + 0.36, h, cz + 0.12, 0, 1, 1);
+          props.flag.place(cx + 0.34, h + 0.02, cz - 0.34, 0, 0.55, 0.55);
+        }
         else if (tile === "t") {
           const open = (dx: number, dy: number) => getTile(grid, x + dx, y + dy) !== "m";
           // Rock faces wherever the ridge still stands beside the bore.
