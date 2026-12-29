@@ -136,7 +136,10 @@ function webWorkStart(kind: ActionKind) {
 function webWorkEnd() {
   if (!webWork) return;
   const finished = webWork; webWork = null;
-  webPlayers.get(finished.loop)?.pause(); if (finished.start) webPlayers.get(finished.start)?.pause();
+  // Stop repeating, but let the current work-sound pass finish instead of cutting it off
+  // when the short gameplay timer completes. One-shot start clips also finish naturally.
+  const loopPlayer = webPlayers.get(finished.loop);
+  if (loopPlayer) loopPlayer.loop = false;
   level = mix(0, 0, false); webApply();
   if (webUnlocked && finished.end) { const player = webPlayers.get(finished.end); if (player) { try { if (player.readyState >= HTMLMediaElement.HAVE_METADATA) player.currentTime = 0; } catch {} player.volume = level.workVolume * getAudioSettings().volume; webRun(player); } }
 }
