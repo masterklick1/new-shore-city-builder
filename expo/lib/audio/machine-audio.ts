@@ -32,6 +32,7 @@ let webPlayers = new Map<ClipId, HTMLAudioElement>();
 let webMachine: VehicleId | null = null;
 let webWork: WorkSounds | null = null;
 let webUnlocked = false;
+let webLastUnlockAt = 0;
 let autoplayBlocked = false;
 let webVisibilityListener: (() => void) | null = null;
 let webGestureListener: (() => void) | null = null;
@@ -48,7 +49,7 @@ function warnAudio(message: string, error?: unknown) {
 function webSelect(machine: VehicleId) {
   if (webMachine === machine && webPlayers.size) return;
   webPlayers.forEach((player) => { player.pause(); player.removeAttribute("src"); player.load(); });
-  webPlayers.clear(); webWork = null; webMachine = machine; webUnlocked = false; autoplayBlocked = false;
+  webPlayers.clear(); webWork = null; webMachine = machine; webUnlocked = false; autoplayBlocked = false; webLastUnlockAt = 0;
   if (!unsubscribeSettings) unsubscribeSettings = subscribeAudioSettings(() => {
     if (!getAudioSettings().enabled) webPlayers.forEach((player) => player.pause());
     else if (webUnlocked && !document.hidden) { webApply(); if (webWork) webRun(webPlayers.get(webWork.loop)); }
@@ -99,23 +100,47 @@ function webApply() {
 }
 function webUnlock() {
   if (!webMachine || !getAudioSettings().enabled || document.hidden) return;
+  const now = Date.now();
+  if (now - webLastUnlockAt < 120) return;
+  webLastUnlockAt = now;
   const engine = webPlayers.get(MACHINE_SOUNDS[webMachine].engine);
   if (!engine) { warnAudio("Engine clip is missing; check bundled WAV assets."); return; }
   try {
     engine.volume = Math.min(1, Math.max(0.45, level.engineVolume) * getAudioSettings().volume);
-    void engine.play().then(() => {
-      webUnlocked = true; autoplayBlocked = false;
-      for (const [clip, player] of webPlayers) {
-        if (player === engine) continue;
-        const wasMuted = player.muted; player.muted = true;
-        try {
-          void player.play().then(() => { player.pause(); try { player.currentTime = 0; } catch {} player.muted = wasMuted; })
-            .catch((error) => { player.muted = wasMuted; warnAudio(`Could not unlock clip: ${clip}`, error); });
-        } catch (error) { player.muted = wasMuted; warnAudio(`Could not unlock clip: ${clip}`, error); }
+    const enginePlay = engine.play();
+    webUnlocked = true;
+    autoplayBlocked = false;
+    // Warm every other clip synchronously in this same user gesture.
+    for (const [clip, player] of webPlayers) {
+      if (player === engine) continue;
+      const wasMuted = player.muted;
+      player.muted = true;
+      try {
+        const warm = player.play();
+        void warm.then(() => {
+          player.pause();
+          try { player.currentTime = 0; } catch {}
+          player.muted = wasMuted;
+        }).catch((error) => {
+          player.muted = wasMuted;
+          warnAudio(`Could not unlock clip: ${clip}`, error);
+        });
+      } catch (error) {
+        player.muted = wasMuted;
+        warnAudio(`Could not unlock clip: ${clip}`, error);
       }
-      webApply();
-    }).catch((error) => { webUnlocked = false; autoplayBlocked = true; warnAudio("Engine playback was blocked; tap again to enable sound.", error); });
-  } catch (error) { webUnlocked = false; autoplayBlocked = true; warnAudio("Engine playback failed.", error); }
+    }
+    void enginePlay.catch((error) => {
+      webUnlocked = false;
+      autoplayBlocked = true;
+      warnAudio("Engine playback was blocked; tap again to enable sound.", error);
+    });
+    webApply();
+  } catch (error) {
+    webUnlocked = false;
+    autoplayBlocked = true;
+    warnAudio("Engine playback failed.", error);
+  }
 }
 function webDrive(speedRatio: number, throttle: number) {
   const now = Date.now(); if (now - pushedAt < 80) return; pushedAt = now;
