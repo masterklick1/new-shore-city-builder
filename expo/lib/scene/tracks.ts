@@ -45,6 +45,7 @@ export function makeVehicleTracks(scene: THREE.Scene) {
   const rotation = new THREE.Quaternion();
   const up = new THREE.Vector3(0, 1, 0);
   const plane = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -Math.PI / 2);
+  const fadedColor = new THREE.Color();
   let next = 0;
   let previous: { x: number; y: number } | null = null;
   let distance = 0;
@@ -106,7 +107,8 @@ export function makeVehicleTracks(scene: THREE.Scene) {
           scale.set(width, length, 1),
         );
         mesh.setMatrixAt(i, matrix);
-        mesh.setColorAt(i, colors[i].clone().multiplyScalar(0.55 + fade * 0.45));
+        fadedColor.copy(colors[i]).multiplyScalar(0.55 + fade * 0.45);
+        mesh.setColorAt(i, fadedColor);
       }
       mesh.instanceMatrix.needsUpdate = true;
       if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
