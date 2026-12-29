@@ -41,7 +41,7 @@ export default function PlayScreen() {
   const body = useRef<Body>({ ...save.pose, speed: 0, steer: 0 });
   const input = useRef({ throttle: 0, steer: 0 });
   const heldControls = useRef({ forward: false, reverse: false, left: false, right: false });
-  const live = useRef({ grid: save.grid, machine: save.machine, level: save.upgrades[save.machine] ?? 0, halted: false, loaded: save.loaded, canWork: false });
+  const live = useRef({ grid: save.grid, buildingTypes: save.buildingTypes, machine: save.machine, level: save.upgrades[save.machine] ?? 0, halted: false, loaded: save.loaded, canWork: false });
   // The job in hand, for the tool's swing in 3D.
   const job = useRef<{ start: number; ms: number } | null>(null);
   // Try the 3D scene on every platform; fall back to the map only if the renderer fails.
@@ -57,6 +57,7 @@ export default function PlayScreen() {
   const [timeLeft, setTimeLeft] = useState(chapter?.timeLimit ?? 0);
 
   live.current.grid = save.grid;
+  live.current.buildingTypes = save.buildingTypes;
   live.current.machine = save.machine;
   live.current.level = save.upgrades[save.machine] ?? 0;
   live.current.halted = working || finished !== null;
@@ -99,7 +100,7 @@ export default function PlayScreen() {
       }
     }
     const work = job.current ? Math.min(1, (Date.now() - job.current.start) / job.current.ms) : 0;
-    return { body: body.current, grid: state.grid, machine: state.machine, loaded: state.loaded, canWork: state.canWork && !state.halted, work };
+    return { body: body.current, grid: state.grid, buildingTypes: state.buildingTypes, machine: state.machine, loaded: state.loaded, canWork: state.canWork && !state.halted, work };
   });
 
   useEffect(() => {

@@ -4,6 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 
 import { applyWork, buyVehicle, newGame, upgradeVehicle, type GameState } from "./game/engine";
 import type { VehicleId } from "./game/vehicles";
+import type { BuildingType } from "./game/building-catalog";
 import { getTile, isBlocking, N, SPAWN } from "./game/world";
 import { STRINGS, type Lang } from "./i18n";
 import { readSampleParam, SAMPLE_PARAM, sampleGame } from "./sample-data";
@@ -28,7 +29,7 @@ interface Store {
   setLang: (lang: Lang) => void;
   setMachine: (id: VehicleId) => void;
   setPose: (pose: Save["pose"]) => void;
-  work: (x: number, y: number) => ReturnType<typeof applyWork>;
+  work: (x: number, y: number, buildingType?: BuildingType) => ReturnType<typeof applyWork>;
   buy: (id: VehicleId) => boolean;
   upgrade: (id: VehicleId) => boolean;
   restartChapter: () => void;
@@ -97,8 +98,8 @@ export function GameProvider({ children }: { children: ReactNode }) {
       setLang: (lang) => commit({ ...latest.current, lang }),
       setMachine: (machine) => commit({ ...latest.current, machine }),
       setPose: (pose) => commit({ ...latest.current, pose }),
-      work: (x, y) => {
-        const result = applyWork(latest.current, latest.current.machine, x, y);
+      work: (x, y, buildingType) => {
+        const result = applyWork(latest.current, latest.current.machine, x, y, buildingType);
         if (result) commit({ ...latest.current, ...result.state });
         return result;
       },

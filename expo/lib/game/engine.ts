@@ -1,4 +1,5 @@
 import { CHAPTERS, type ObjectiveKind } from "./story";
+import type { BuildingType } from "./building-catalog";
 import { MAX_UPGRADE, upgradePrice, vehicle, type VehicleId } from "./vehicles";
 import { createWorld, getTile, setTile, type Tile } from "./world";
 
@@ -17,10 +18,11 @@ export interface GameState {
   grid: string;
   /** The dump truck's bed is full. */
   loaded: boolean;
+  buildingTypes: Partial<Record<string, BuildingType>>;
 }
 
 export function newGame(): GameState {
-  return { coins: 0, chapter: 0, counts: {}, owned: ["tractor", "excavator"], upgrades: {}, grid: createWorld(), loaded: false };
+  return { coins: 0, chapter: 0, counts: {}, owned: ["tractor", "excavator"], upgrades: {}, grid: createWorld(), loaded: false, buildingTypes: {} };
 }
 
 /** What a machine can do to the tile in front of it, or null when there is no job for it there. */
@@ -57,12 +59,13 @@ export function chapterDone(state: GameState): boolean {
 }
 
 /** Does the job on tile (x, y). Returns the new state, or null when the machine has nothing to do there. */
-export function applyWork(state: GameState, machine: VehicleId, x: number, y: number) {
+export function applyWork(state: GameState, machine: VehicleId, x: number, y: number, buildingType?: BuildingType) {
   if (!state.owned.includes(machine)) return null;
   const action = actionFor(machine, getTile(state.grid, x, y), state.loaded);
   if (!action) return null;
 
   const next: GameState = { ...state, grid: setTile(state.grid, x, y, action.result), coins: state.coins + JOB_PAY };
+  if (action.kind === "build" && buildingType) next.buildingTypes = { ...state.buildingTypes, [String(y * 30 + x)]: buildingType };
   if (action.kind === "load") next.loaded = true;
   if (action.kind === "haul") next.loaded = false;
 
