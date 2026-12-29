@@ -139,6 +139,8 @@ export function buildValley(scene: THREE.Scene, camera: THREE.PerspectiveCamera,
     heap: new THREE.ConeGeometry(0.42, 0.34, 8).translate(0, 0.17, 0),
     wall: new THREE.BoxGeometry(0.72, 0.46, 0.72).translate(0, 0.23, 0),
     roof: new THREE.ConeGeometry(0.62, 0.36, 4).rotateY(Math.PI / 4).translate(0, 0.64, 0),
+    window: new THREE.BoxGeometry(0.14, 0.14, 0.025),
+    door: new THREE.BoxGeometry(0.15, 0.25, 0.035),
     deck: new THREE.BoxGeometry(1, 0.08, 1),
     flag: new THREE.BoxGeometry(0.5, 0.5, 0.5).translate(0, 0.25, 0),
     post: new THREE.BoxGeometry(0.09, 1.1, 0.09).translate(0, 0.55, 0),
@@ -156,6 +158,8 @@ export function buildValley(scene: THREE.Scene, camera: THREE.PerspectiveCamera,
     heap: flat("#7a5a3a", 1),
     wall: flat("#e8dcc4", 0.8),
     roof: flat("#b5532f", 0.7),
+    window: flat("#8bb9c4", 0.35),
+    door: flat("#765036", 0.85),
     deck: flat("#9a7448", 0.8),
     flag: flat("#f5b800", 0.6),
     timber: flat("#8a6a44", 0.9),
@@ -172,6 +176,8 @@ export function buildValley(scene: THREE.Scene, camera: THREE.PerspectiveCamera,
     heap: makeProps(scene, geometries.heap, materials.heap, all),
     wall: makeProps(scene, geometries.wall, materials.wall, all),
     roof: makeProps(scene, geometries.roof, materials.roof, all),
+    window: makeProps(scene, geometries.window, materials.window, all * 2),
+    door: makeProps(scene, geometries.door, materials.door, all),
     deck: makeProps(scene, geometries.deck, materials.deck, all),
     flag: makeProps(scene, geometries.flag, materials.flag, 1),
     post: makeProps(scene, geometries.post, materials.timber, 128),
@@ -225,6 +231,10 @@ export function buildValley(scene: THREE.Scene, camera: THREE.PerspectiveCamera,
         } else if (tile === "b") {
           props.wall.place(cx, h, cz, 0, 1, 1);
           props.roof.place(cx, h, cz, 0, 1, 1);
+          // Small front-facing details make a completed building read as a house at normal camera distance.
+          props.window.place(cx - 0.2, h + 0.29, cz - 0.373, 0, 1, 1);
+          props.window.place(cx + 0.2, h + 0.29, cz - 0.373, 0, 1, 1);
+          props.door.place(cx, h + 0.13, cz - 0.38, 0, 1, 1);
           props.contact.place(cx, h + 0.03, cz, 0, 0.62, 1);
         } else if (tile === "B") props.deck.place(cx, 0.02, cz, 0, 1, 1);
         else if (tile === "c") props.flag.place(cx, h, cz, 0, 1, 1);
