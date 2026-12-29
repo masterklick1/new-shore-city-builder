@@ -17,6 +17,7 @@ import { ACTS, CHAPTERS, FINALE, MACHINE_FOR } from "@/lib/game/story";
 import { speedBoost, vehicle } from "@/lib/game/vehicles";
 import { getTile, SPAWN } from "@/lib/game/world";
 import { impact, success, tick } from "@/lib/haptics";
+import { MachineAudio } from "@/lib/audio";
 import type { ValleyView } from "@/lib/scene/valley3d";
 import { ACTION, HINT, MACHINE_NAME, OBJECTIVE } from "@/lib/i18n";
 import { DISPLAY, DISPLAY_MEDIUM, MACHINE_SPRITE } from "@/lib/sprites";
@@ -48,6 +49,20 @@ export default function PlayScreen() {
   const [working, setWorking] = useState(false);
   // The chapter just finished, shown on the board until the player goes on.
   const [finished, setFinished] = useState<number | null>(null);
+  const audio = useRef<MachineAudio | null>(null);
+
+  useEffect(() => {
+    const player = new MachineAudio(save.machine);
+    audio.current = player;
+    return () => {
+      player.stop();
+      if (audio.current === player) audio.current = null;
+    };
+  }, [save.machine]);
+
+  useEffect(() => {
+    audio.current?.setSpeed(speed);
+  }, [speed]);
 
   const chapter = CHAPTERS[save.chapter];
   const [timeLeft, setTimeLeft] = useState(chapter?.timeLimit ?? 0);
@@ -129,6 +144,7 @@ export default function PlayScreen() {
     const down = (event: KeyboardEvent) => {
       if (["INPUT", "TEXTAREA"].includes((event.target as HTMLElement | null)?.tagName ?? "")) return;
       if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "w", "W", "a", "A", "s", "S", "d", "D"].includes(event.key)) {
+        void audio.current?.unlock();
         event.preventDefault();
         pressed.add(event.key);
         sync();
@@ -192,6 +208,7 @@ export default function PlayScreen() {
   const wanted = objective ? MACHINE_FOR[objective.kind] : null;
 
   const holdControl = (axis: "throttle" | "steer", value: number, down: boolean) => {
+    if (down) void audio.current?.unlock();
     input.current[axis] = down ? value : input.current[axis] === value ? 0 : input.current[axis];
   };
 
@@ -200,6 +217,8 @@ export default function PlayScreen() {
     const at = target;
     const ms = workSeconds(live.current.level) * 1000;
     setWorking(true);
+    void audio.current?.unlock();
+    void audio.current?.playAction(action.kind);
     job.current = { start: Date.now(), ms };
     tick();
     progress.value = 0;
