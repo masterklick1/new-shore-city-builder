@@ -370,7 +370,7 @@ export function buildValley(scene: THREE.Scene, camera: THREE.PerspectiveCamera,
         // Work dust now starts at the actual implement (bucket, blade, bed, drum or boom),
         // rather than appearing at random points across the target tile.
         carrier.updateMatrixWorld(true);
-        model.tool.getWorldPosition(toolDustOrigin);
+        model.workPoint.getWorldPosition(toolDustOrigin);
         const under = getTile(view.grid, Math.floor(body.x), Math.floor(body.y));
         const paved = under === "o" || under === "B";
         const pace = Math.abs(body.speed);
@@ -399,7 +399,7 @@ export function buildValley(scene: THREE.Scene, camera: THREE.PerspectiveCamera,
             spray -= 1;
             const px = toolDustOrigin.x + (Math.random() - 0.5) * 0.24;
             const pz = toolDustOrigin.z + (Math.random() - 0.5) * 0.24;
-            dust.puff(px, toolDustOrigin.y + 0.08, pz, (Math.random() - 0.5) * 0.9, 0.7 + Math.random() * 0.8, (Math.random() - 0.5) * 0.9, 0.07 + Math.random() * 0.08, color);
+            dust.puff(px, groundHeight(view.grid, px, pz) + 0.08, pz, (Math.random() - 0.5) * 0.9, 0.7 + Math.random() * 0.8, (Math.random() - 0.5) * 0.9, 0.07 + Math.random() * 0.08, color);
           }
         }
         dust.update(dt);
