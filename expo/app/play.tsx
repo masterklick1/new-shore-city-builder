@@ -249,7 +249,7 @@ export default function PlayScreen() {
       <StatusBar style="light" />
 
       {view3D ? (
-        <Valley3D advance={advance} label={t.name} onReturnToBase={() => { input.current = { throttle: 0, steer: 0 }; body.current = { ...SPAWN, speed: 0, steer: 0, slip: 0 }; setPose({ ...SPAWN }); }} onFail={() => setView3D(false)} />
+        <Valley3D advance={advance} label={t.name} lang={lang} onReturnToBase={() => { input.current = { throttle: 0, steer: 0 }; body.current = { ...SPAWN, speed: 0, steer: 0, slip: 0 }; setPose({ ...SPAWN }); }} onFail={() => setView3D(false)} />
       ) : (
         <>
           <Animated.View style={[{ position: "absolute", left: 0, top: 0 }, mapStyle]}>
