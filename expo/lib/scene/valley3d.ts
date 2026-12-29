@@ -406,6 +406,32 @@ export function buildValley(scene: THREE.Scene, camera: THREE.PerspectiveCamera,
         const eyeZ = body.y - f.y * cameraDistance;
         wantEye.set(eyeX, Math.max(z, heightAt(eyeX, eyeZ)) + 1.9 + cameraPitch * 2.2, eyeZ);
         wantLook.set(body.x + f.x * 1.2, z + 0.35 + cameraPitch * 0.45, body.y + f.y * 1.2);
+
+        // Keep the exterior camera on the visible side of terrain and tunnel walls.
+        // Sample the segment from the look target to the desired eye; use groundHeight
+        // so tunnel tiles are tested against the bore floor rather than the ridge above.
+        const dx = wantEye.x - wantLook.x;
+        const dy = wantEye.y - wantLook.y;
+        const dz = wantEye.z - wantLook.z;
+        const distance = Math.hypot(dx, dy, dz);
+        const steps = Math.min(48, Math.max(8, Math.ceil(distance * 4)));
+        let safeT = 1;
+        for (let i = 1; i < steps; i++) {
+          const t = i / steps;
+          const sampleX = wantLook.x + dx * t;
+          const sampleY = wantLook.y + dy * t;
+          const sampleZ = wantLook.z + dz * t;
+          const floor = groundHeight(view.grid, sampleX, sampleZ);
+          if (sampleY < floor + 0.16) {
+            safeT = Math.max(0.18, (i - 1) / steps);
+            break;
+          }
+        }
+        if (safeT < 1) {
+          wantEye.lerp(wantLook, 1 - safeT);
+          const floor = groundHeight(view.grid, wantEye.x, wantEye.z);
+          wantEye.y = Math.max(wantEye.y, floor + 0.18);
+        }
       }
       if (first) {
         eye.copy(wantEye);
