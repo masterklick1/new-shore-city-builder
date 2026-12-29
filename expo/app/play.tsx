@@ -8,12 +8,14 @@ import Animated, { cancelAnimation, Easing, useAnimatedStyle, useSharedValue, wi
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { HoldButton } from "@/components/HoldButton";
+import { BuildingPicker } from "@/components/BuildingPicker";
 import { useToast } from "@/components/ui/Toast";
 import { Valley3D } from "@/components/Valley3D";
 import { ValleyMap } from "@/components/ValleyMap";
 import { machineAudio } from "@/lib/audio/machine-audio";
 import { setAudioSettings, useAudioSettings } from "@/lib/audio/settings";
 import { actionFor, workSeconds } from "@/lib/game/engine";
+import type { BuildingType } from "@/lib/game/building-catalog";
 import { step, targetTile, type Body } from "@/lib/game/physics";
 import { ACTS, CHAPTERS, FINALE, MACHINE_FOR } from "@/lib/game/story";
 import { speedBoost, vehicle } from "@/lib/game/vehicles";
@@ -49,6 +51,7 @@ export default function PlayScreen() {
   const [target, setTarget] = useState(() => targetTile(body.current));
   const [speed, setSpeed] = useState(0);
   const [working, setWorking] = useState(false);
+  const [buildingPickerOpen, setBuildingPickerOpen] = useState(false);
   // The chapter just finished, shown on the board until the player goes on.
   const [finished, setFinished] = useState<number | null>(null);
   const audioSettings = useAudioSettings();
@@ -213,20 +216,21 @@ export default function PlayScreen() {
     input.current.steer = heldControls.current.left ? -1 : heldControls.current.right ? 1 : 0;
   };
 
-  const startWork = () => {
+  const performWork = (buildingType?: BuildingType) => {
     if (!action || working) return;
     const at = target;
+    const kind = action.kind;
     const ms = workSeconds(live.current.level) * 1000;
     setWorking(true);
     machineAudio.unlock();
     job.current = { start: Date.now(), ms };
     tick();
-    machineAudio.workStart(action.kind);
+    machineAudio.workStart(kind);
     progress.value = 0;
     progress.value = withTiming(1, { duration: ms, easing: Easing.linear });
     setTimeout(() => {
       const before = save.chapter;
-      const result = work(at.x, at.y);
+      const result = work(at.x, at.y, buildingType);
       cancelAnimation(progress);
       progress.value = 0;
       job.current = null;
@@ -240,6 +244,15 @@ export default function PlayScreen() {
         impact();
       }
     }, ms);
+  };
+
+  const startWork = () => {
+    if (!action || working) return;
+    if (action.kind === "build") {
+      setBuildingPickerOpen(true);
+      return;
+    }
+    performWork();
   };
 
   let workLabel: string = t.noJob;
@@ -423,6 +436,16 @@ export default function PlayScreen() {
           </View>
         </View>
       </View>
+
+      <BuildingPicker
+        visible={buildingPickerOpen}
+        lang={lang}
+        onClose={() => setBuildingPickerOpen(false)}
+        onSelect={(type) => {
+          setBuildingPickerOpen(false);
+          performWork(type);
+        }}
+      />
 
       {done ? (
         <View style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0, backgroundColor: "#121518" }}>
