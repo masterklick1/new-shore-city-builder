@@ -13,11 +13,11 @@ let webWork: WorkSounds | null = null;
 let webUnlocked = false;
 let webLastUnlockAt = 0;
 let autoplayBlocked = false;
+let unsubscribeSettings: (() => void) | null = null;
 let webVisibilityListener: (() => void) | null = null;
 let webGestureListener: (() => void) | null = null;
 
 // A player can already be gone (released, or its page element removed): sound never breaks the game.
-
 // Web Preview uses native HTMLAudioElement playback. This keeps play() directly inside
 // the pointer gesture; Expo Audio's web bridge can lose browser user activation.
 function warnAudio(message: string, error?: unknown) {
