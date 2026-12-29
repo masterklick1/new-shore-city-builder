@@ -12,15 +12,23 @@ type Props = {
   compact?: boolean;
 };
 
+type WebPressableProps = PressableProps & {
+  onMouseDown?: () => void;
+  onMouseUp?: () => void;
+  onMouseLeave?: () => void;
+};
+
+const WebPressable = Pressable as React.ComponentType<WebPressableProps>;
+
 /**
- * A cab pedal or lever. Web touch events are handled directly instead of
- * Pressable's single-responder press lifecycle so two fingers can hold
- * throttle and steering controls at the same time.
+ * Web touch events are handled directly so two fingers can hold throttle
+ * and steering controls at the same time. Native platforms keep Pressable.
  */
-const WebPressable = Pressable as React.ComponentType<PressableProps & {\n  onMouseDown?: () => void;\n  onMouseUp?: () => void;\n  onMouseLeave?: () => void;\n}>;\n\nexport function HoldButton({ icon, label, onHold, compact = false }: Props) {
+export function HoldButton({ icon, label, onHold, compact = false }: Props) {
   const web = Platform.OS === "web";
+  const Button = web ? WebPressable : Pressable;
   return (
-    <Pressable
+    <Button
       accessibilityRole="button"
       accessibilityLabel={label}
       onPressIn={web ? undefined : () => onHold(true)}
@@ -35,6 +43,6 @@ const WebPressable = Pressable as React.ComponentType<PressableProps & {\n  onMo
       style={{ width: compact ? 54 : 72, height: compact ? 54 : 72, borderRadius: compact ? 27 : 36, backgroundColor: HUD.panel, borderWidth: 1, borderColor: HUD.track }}
     >
       <SymbolView {...symbolProps(icon)} size={compact ? 24 : 30} tintColor={HUD.ink} />
-    </WebPressable>
+    </Button>
   );
 }
