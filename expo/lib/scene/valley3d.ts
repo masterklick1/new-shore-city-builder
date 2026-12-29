@@ -393,13 +393,33 @@ export function buildValley(scene: THREE.Scene, camera: THREE.PerspectiveCamera,
           );
         }
         if (view.work > 0 && view.work < 1) {
-          spray += 14 * dt;
-          const color = dustOf(getTile(view.grid, ahead.x, ahead.y));
+          // Keep one shared particle pool, but give each machine a restrained effect profile.
+          // These are visual-only differences; job timing and machine motion remain game-owned.
+          const workDust: Record<VehicleId, { rate: number; size: number; lift: number; color: THREE.Color }> = {
+            tractor: { rate: 10, size: 0.065, lift: 0.55, color: dustColor.chips },
+            excavator: { rate: 16, size: 0.11, lift: 0.9, color: dustColor.earth },
+            bulldozer: { rate: 13, size: 0.095, lift: 0.72, color: dustColor.earth },
+            dump: { rate: 17, size: 0.12, lift: 0.82, color: dustColor.mud },
+            roller: { rate: 8, size: 0.055, lift: 0.42, color: dustColor.rock },
+            crane: { rate: 6, size: 0.05, lift: 0.38, color: dustColor.rock },
+          };
+          const profile = workDust[view.machine];
+          spray += profile.rate * dt;
+          const color = profile.color;
           while (spray >= 1) {
             spray -= 1;
             const px = toolDustOrigin.x + (Math.random() - 0.5) * 0.24;
             const pz = toolDustOrigin.z + (Math.random() - 0.5) * 0.24;
-            dust.puff(px, groundHeight(view.grid, px, pz) + 0.08, pz, (Math.random() - 0.5) * 0.9, 0.7 + Math.random() * 0.8, (Math.random() - 0.5) * 0.9, 0.07 + Math.random() * 0.08, color);
+            dust.puff(
+              px,
+              groundHeight(view.grid, px, pz) + 0.08,
+              pz,
+              (Math.random() - 0.5) * 0.9,
+              profile.lift + Math.random() * profile.lift * 0.65,
+              (Math.random() - 0.5) * 0.9,
+              profile.size + Math.random() * profile.size * 0.55,
+              color,
+            );
           }
         }
         dust.update(dt);
