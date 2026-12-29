@@ -7,6 +7,7 @@ import { boreFloor, CAMP, getTile, groundHeight, heightAt, N, type Tile } from "
 import { GRASS_ALT, GROUND, SWAMP_ALT } from "@/lib/terrain";
 
 import { makeDust } from "./dust";
+import { makeVehicleTracks } from "./tracks";
 import { buildMachines, TOOL_REST, TOOL_SWING } from "./machines";
 
 /** What the scene draws each frame; the game owns it and the scene only reads it. */
@@ -283,6 +284,7 @@ export function buildValley(scene: THREE.Scene, camera: THREE.PerspectiveCamera,
 
   // --- Dust from under the machine and from the job in front of it.
   const dust = makeDust(scene);
+  const tracks = makeVehicleTracks(scene);
   const dustColor = {
     earth: new THREE.Color("#cdb48a"),
     grass: new THREE.Color("#a9a273"),
@@ -335,6 +337,7 @@ export function buildValley(scene: THREE.Scene, camera: THREE.PerspectiveCamera,
         shown = view.machine;
       }
       const { body } = view;
+      tracks.update(body, view.machine, view.grid, dt);
       const model = machines.models[view.machine];
       const z = body.z ?? heightAt(body.x, body.y);
       carrier.position.set(body.x, z, body.y);
@@ -468,6 +471,7 @@ export function buildValley(scene: THREE.Scene, camera: THREE.PerspectiveCamera,
       faces.dispose();
       faceMaterial.dispose();
       dust.dispose();
+      tracks.dispose();
       if (water) scene.remove(water);
       land.dispose();
       landMaterial.dispose();
