@@ -32,7 +32,7 @@ function makeKit(): Kit {
       blue: mat("#2f5f9a", 0.55),
       dark: mat("#23262a", 0.9),
       steel: mat("#8d949b", 0.4, 0.7),
-      glass: mat("#9fc4d8", 0.15, 0.2),
+      glass: new THREE.MeshStandardMaterial({ color: "#9fc4d8", roughness: 0.15, metalness: 0.08, transparent: true, opacity: 0.22, depthWrite: false, side: THREE.DoubleSide }),
       soil: mat("#7a5a3a", 1),
       lamp: new THREE.MeshStandardMaterial({ color: "#fff3c8", roughness: 0.3, emissive: "#ffd98a", emissiveIntensity: 0.9 }),
       beacon: new THREE.MeshStandardMaterial({ color: "#ff9a2e", roughness: 0.3, emissive: "#ff7a00", emissiveIntensity: 0.7 }),
