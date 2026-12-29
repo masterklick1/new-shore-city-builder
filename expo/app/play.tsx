@@ -356,6 +356,9 @@ export default function PlayScreen() {
                   onPress={() => {
                     if (working || selected) return;
                     tick();
+                    // Select and unlock synchronously in the machine-button gesture.
+                    machineAudio.select(id);
+                    machineAudio.unlock();
                     setMachine(id);
                   }}
                   className="items-center justify-center active:opacity-70"
