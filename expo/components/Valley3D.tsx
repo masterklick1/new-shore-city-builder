@@ -2,6 +2,7 @@ import { useCallback, useRef, useState, type RefObject } from "react";
 import { PanResponder, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 
 import { makeWater, Scene3D, type Scene3DApi } from "@/components/three";
+import { STRINGS, type Lang } from "@/lib/i18n";
 import { SPRITE } from "@/lib/sprites";
 import { buildValley, VALLEY_CENTER, VALLEY_WATER_LEVEL, type ValleyView } from "@/lib/scene/valley3d";
 
@@ -9,13 +10,15 @@ type Props = {
   /** Advances the game by `dt` seconds and returns what to draw. Called once per frame, before drawing. */
   advance: RefObject<(dt: number) => ValleyView>;
   label: string;
+  lang: Lang;
   onReturnToBase: () => void;
   /** The scene could not start on this phone: the caller falls back to the view from above. */
   onFail: () => void;
 };
 
 /** The valley in 3D, seen from behind the machine. */
-export function Valley3D({ advance, label, onReturnToBase, onFail }: Props) {
+export function Valley3D({ advance, label, lang, onReturnToBase, onFail }: Props) {
+  const t = STRINGS[lang];
   const valley = useRef<ReturnType<typeof buildValley> | null>(null);
   const lastDrag = useRef({ x: 0, y: 0 });
   const pinchDistance = useRef(0);
@@ -83,15 +86,19 @@ export function Valley3D({ advance, label, onReturnToBase, onFail }: Props) {
       style={StyleSheet.absoluteFill}
     />
     <View {...cameraPan.panHandlers} pointerEvents="box-only" style={{ position: "absolute", left: 0, right: 0, top: "18%", bottom: "28%" }} />
-    <Pressable accessibilityRole="button" accessibilityLabel="Return vehicle to base" onPress={onReturnToBase} style={{ position: "absolute", left: 14, top: 68, width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(15,20,24,0.88)" }}>
+    <Pressable accessibilityRole="button" accessibilityLabel={t.returnToBase} onPress={onReturnToBase} style={{ position: "absolute", left: 14, top: 68, width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(15,20,24,0.88)" }}>
       <Text style={{ color: "#ffffff", fontSize: 19, fontWeight: "700" }}>⌂</Text>
     </Pressable>
-    <Pressable accessibilityRole="button" accessibilityLabel={cabin ? "Switch to exterior camera" : "Switch to cab camera"} onPress={() => { const next = !cabin; setCabin(next); valley.current?.setCabin(next); }} style={{ position: "absolute", right: 14, bottom: 162, minWidth: 42, height: 42, paddingHorizontal: 10, borderRadius: 21, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(15,20,24,0.88)" }}>
+    <Pressable accessibilityRole="button" accessibilityLabel={cabin ? t.cameraExterior : t.cameraCab} onPress={() => { const next = !cabin; setCabin(next); valley.current?.setCabin(next); }} style={{ position: "absolute", right: 14, top: 68, width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(15,20,24,0.88)" }}>
       <Text style={{ color: "#ffffff", fontSize: 12, fontWeight: "700" }}>{cabin ? "EXT" : "CAB"}</Text>
     </Pressable>
-    <Pressable accessibilityRole="button" accessibilityLabel="Zoom in" onPress={() => valley.current?.zoom(36)} style={{ position: "absolute", right: 14, bottom: 212, width: 42, height: 42, borderRadius: 21, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(15,20,24,0.88)" }}><Text style={{ color: "#ffffff", fontSize: 23, fontWeight: "700" }}>+</Text></Pressable>
-    <Pressable accessibilityRole="button" accessibilityLabel="Zoom out" onPress={() => valley.current?.zoom(-36)} style={{ position: "absolute", right: 14, bottom: 162, width: 42, height: 42, borderRadius: 21, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(15,20,24,0.88)" }}><Text style={{ color: "#ffffff", fontSize: 23, fontWeight: "700" }}>−</Text></Pressable>
-    <Pressable accessibilityRole="button" accessibilityLabel="Reset camera" onPress={() => valley.current?.resetCamera()} style={{ position: "absolute", right: 14, bottom: 112, width: 42, height: 42, borderRadius: 21, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(15,20,24,0.78)" }}>
+    <Pressable accessibilityRole="button" accessibilityLabel={t.zoomIn} onPress={() => valley.current?.zoom(36)} style={{ position: "absolute", right: 14, top: 120, width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(15,20,24,0.88)" }}>
+      <Text style={{ color: "#ffffff", fontSize: 23, fontWeight: "700" }}>+</Text>
+    </Pressable>
+    <Pressable accessibilityRole="button" accessibilityLabel={t.zoomOut} onPress={() => valley.current?.zoom(-36)} style={{ position: "absolute", right: 14, top: 172, width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(15,20,24,0.88)" }}>
+      <Text style={{ color: "#ffffff", fontSize: 23, fontWeight: "700" }}>−</Text>
+    </Pressable>
+    <Pressable accessibilityRole="button" accessibilityLabel={t.resetCamera} onPress={() => valley.current?.resetCamera()} style={{ position: "absolute", right: 14, top: 224, width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(15,20,24,0.78)" }}>
       <Text style={{ color: "#ffffff", fontSize: 24, lineHeight: 28 }}>↺</Text>
     </Pressable>
     </View>

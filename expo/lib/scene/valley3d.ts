@@ -3,7 +3,7 @@ import * as THREE from "three/webgpu";
 import type { Body } from "@/lib/game/physics";
 import { forward, targetTile } from "@/lib/game/physics";
 import { VEHICLES, type VehicleId } from "@/lib/game/vehicles";
-import { boreFloor, CAMP, getTile, heightAt, N, type Tile } from "@/lib/game/world";
+import { boreFloor, CAMP, getTile, groundHeight, heightAt, N, type Tile } from "@/lib/game/world";
 import { GRASS_ALT, GROUND, SWAMP_ALT } from "@/lib/terrain";
 
 import { makeDust } from "./dust";
@@ -345,7 +345,7 @@ export function buildValley(scene: THREE.Scene, camera: THREE.PerspectiveCamera,
       const ahead = targetTile(body);
       ring.visible = view.canWork;
       if (view.canWork) {
-        ring.position.set(ahead.x + 0.5, heightAt(ahead.x + 0.5, ahead.y + 0.5) + 0.06 + Math.sin(elapsed * 4) * 0.02, ahead.y + 0.5);
+        ring.position.set(ahead.x + 0.5, groundHeight(view.grid, ahead.x + 0.5, ahead.y + 0.5) + 0.06 + Math.sin(elapsed * 4) * 0.02, ahead.y + 0.5);
       }
 
       // Dust: a trail behind a moving machine, thicker in a slide and thin on a road; a spray off the job in hand.
