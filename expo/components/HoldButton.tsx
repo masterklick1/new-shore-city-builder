@@ -1,4 +1,4 @@
-import { Platform, Pressable } from "react-native";
+import { Platform, Pressable, type PressableProps } from "react-native";
 import { SymbolView } from "expo-symbols";
 
 import { symbolProps } from "@/lib/symbols";
@@ -17,7 +17,7 @@ type Props = {
  * Pressable's single-responder press lifecycle so two fingers can hold
  * throttle and steering controls at the same time.
  */
-export function HoldButton({ icon, label, onHold, compact = false }: Props) {
+const WebPressable = Pressable as React.ComponentType<PressableProps & {\n  onMouseDown?: () => void;\n  onMouseUp?: () => void;\n  onMouseLeave?: () => void;\n}>;\n\nexport function HoldButton({ icon, label, onHold, compact = false }: Props) {
   const web = Platform.OS === "web";
   return (
     <Pressable
@@ -35,6 +35,6 @@ export function HoldButton({ icon, label, onHold, compact = false }: Props) {
       style={{ width: compact ? 54 : 72, height: compact ? 54 : 72, borderRadius: compact ? 27 : 36, backgroundColor: HUD.panel, borderWidth: 1, borderColor: HUD.track }}
     >
       <SymbolView {...symbolProps(icon)} size={compact ? 24 : 30} tintColor={HUD.ink} />
-    </Pressable>
+    </WebPressable>
   );
 }
