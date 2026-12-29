@@ -1,6 +1,7 @@
 import * as THREE from "three/webgpu";
 
 import type { Body } from "@/lib/game/physics";
+import type { BuildingType } from "@/lib/game/building-catalog";
 import { forward, targetTile } from "@/lib/game/physics";
 import { VEHICLES, type VehicleId } from "@/lib/game/vehicles";
 import { boreFloor, CAMP, getTile, groundHeight, heightAt, N, type Tile } from "@/lib/game/world";
@@ -14,6 +15,7 @@ import { buildMachines, TOOL_REST, TOOL_SWING } from "./machines";
 export type ValleyView = {
   body: Body;
   grid: string;
+  buildingTypes: Partial<Record<string, BuildingType>>;
   machine: VehicleId;
   loaded: boolean;
   /** Whether the tile in front of the machine has a job for it. */
@@ -210,7 +212,7 @@ export function buildValley(scene: THREE.Scene, camera: THREE.PerspectiveCamera,
   const greens = ["#3f6f3a", "#4c8242", "#2f5a34", "#5a8f4a"].map((c) => new THREE.Color(c));
   const tint = new THREE.Color();
 
-  function paint(grid: string) {
+  function paint(grid: string, buildingTypes: Partial<Record<string, BuildingType>> = {}) {
     for (let y = 0; y < N; y++) {
       for (let x = 0; x < N; x++) {
         const tile = getTile(grid, x, y);
@@ -250,8 +252,9 @@ export function buildValley(scene: THREE.Scene, camera: THREE.PerspectiveCamera,
           props.heap.place(cx, h, cz, yaw, 1, 0.8 + 0.4 * jitter(x, y, 2));
           props.contact.place(cx, h + 0.03, cz, 0, 0.5, 1);
         } else if (tile === "b") {
-          // Stable visual variants come from tile coordinates, never from mutable game state or the save.
-          const buildingStyle = Math.floor(jitter(x, y, 23) * 3);
+          // New residential builds use the selected catalog type; legacy buildings keep their old deterministic style.
+          const chosen = buildingTypes[String(y * N + x)];
+          const buildingStyle = chosen === "economic-house" ? 0 : chosen === "apartment" ? 1 : chosen === "tower" ? 2 : Math.floor(jitter(x, y, 23) * 3);
           const tall = buildingStyle === 2;
           if (tall) props.wallTall.place(cx, h, cz, 0, 1, 1);
           else props.wall.place(cx, h, cz, 0, 1, 1);
@@ -379,7 +382,7 @@ export function buildValley(scene: THREE.Scene, camera: THREE.PerspectiveCamera,
     update(view: ValleyView, dt: number, elapsed: number) {
       if (view.grid !== painted) {
         painted = view.grid;
-        paint(view.grid);
+        paint(view.grid, view.buildingTypes);
       }
       if (view.machine !== shown) {
         if (shown) machines.models[shown].root.visible = false;
