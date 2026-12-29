@@ -281,7 +281,7 @@ export default function PlayScreen() {
       )}
 
       {/* Top: the way back, the job in hand, the coins. */}
-      <View style={{ position: "absolute", left: 12, right: 12, top: insets.top + 8, flexDirection: "row", gap: 8, alignItems: "flex-start" }}>
+      <View style={{ position: "absolute", left: 12 + insets.left, right: 12 + insets.right, top: insets.top + 8, flexDirection: "row", gap: 8, alignItems: "flex-start" }}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={t.back}
@@ -329,7 +329,7 @@ export default function PlayScreen() {
       </View>
 
       {/* Bottom: the machines you own, the tool, the pedals. */}
-      <View style={{ position: "absolute", left: 12, right: 12, bottom: insets.bottom + 12, gap: landscape ? 8 : 12, flexDirection: landscape ? "row" : "column", alignItems: landscape ? "flex-end" : "stretch" }}>
+      <View style={{ position: "absolute", left: 12 + insets.left, right: 12 + insets.right, bottom: insets.bottom + 12, gap: landscape ? 8 : 12, flexDirection: landscape ? "row" : "column", alignItems: landscape ? "flex-end" : "stretch" }}>
         <View style={{ flex: landscape ? 1 : undefined, maxWidth: landscape ? 260 : undefined, flexDirection: "row", alignItems: "center", gap: 8 }}>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flex: 1 }} contentContainerStyle={{ gap: 8, paddingRight: 8 }}>
             {save.owned.map((id) => {
