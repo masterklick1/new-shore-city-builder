@@ -138,6 +138,8 @@ export function buildValley(scene: THREE.Scene, camera: THREE.PerspectiveCamera,
     rock: new THREE.IcosahedronGeometry(0.34, 0).translate(0, 0.16, 0),
     heap: new THREE.ConeGeometry(0.42, 0.34, 8).translate(0, 0.17, 0),
     wall: new THREE.BoxGeometry(0.72, 0.46, 0.72).translate(0, 0.23, 0),
+    wallTall: new THREE.BoxGeometry(0.72, 0.64, 0.72).translate(0, 0.32, 0),
+    roofFlat: new THREE.BoxGeometry(0.82, 0.12, 0.82).translate(0, 0.72, 0),
     roof: new THREE.ConeGeometry(0.62, 0.36, 4).rotateY(Math.PI / 4).translate(0, 0.64, 0),
     window: new THREE.BoxGeometry(0.14, 0.14, 0.025),
     door: new THREE.BoxGeometry(0.15, 0.25, 0.035),
@@ -162,6 +164,8 @@ export function buildValley(scene: THREE.Scene, camera: THREE.PerspectiveCamera,
     rock: flat("#8f949a", 0.8),
     heap: flat("#7a5a3a", 1),
     wall: flat("#e8dcc4", 0.8),
+    wallTall: flat("#d8d0bf", 0.82),
+    roofFlat: flat("#59666a", 0.72),
     roof: flat("#b5532f", 0.7),
     window: flat("#8bb9c4", 0.35),
     door: flat("#765036", 0.85),
@@ -185,6 +189,8 @@ export function buildValley(scene: THREE.Scene, camera: THREE.PerspectiveCamera,
     rock: makeProps(scene, geometries.rock, materials.rock, all),
     heap: makeProps(scene, geometries.heap, materials.heap, all),
     wall: makeProps(scene, geometries.wall, materials.wall, all),
+    wallTall: makeProps(scene, geometries.wallTall, materials.wallTall, all),
+    roofFlat: makeProps(scene, geometries.roofFlat, materials.roofFlat, all),
     roof: makeProps(scene, geometries.roof, materials.roof, all),
     window: makeProps(scene, geometries.window, materials.window, all * 2),
     door: makeProps(scene, geometries.door, materials.door, all),
@@ -244,11 +250,17 @@ export function buildValley(scene: THREE.Scene, camera: THREE.PerspectiveCamera,
           props.heap.place(cx, h, cz, yaw, 1, 0.8 + 0.4 * jitter(x, y, 2));
           props.contact.place(cx, h + 0.03, cz, 0, 0.5, 1);
         } else if (tile === "b") {
-          props.wall.place(cx, h, cz, 0, 1, 1);
-          props.roof.place(cx, h, cz, 0, 1, 1);
-          // Small front-facing details make a completed building read as a house at normal camera distance.
-          props.window.place(cx - 0.2, h + 0.29, cz - 0.373, 0, 1, 1);
-          props.window.place(cx + 0.2, h + 0.29, cz - 0.373, 0, 1, 1);
+          // Stable visual variants come from tile coordinates, never from mutable game state or the save.
+          const buildingStyle = Math.floor(jitter(x, y, 23) * 3);
+          const tall = buildingStyle === 2;
+          if (tall) props.wallTall.place(cx, h, cz, 0, 1, 1);
+          else props.wall.place(cx, h, cz, 0, 1, 1);
+          if (buildingStyle === 1 || tall) props.roofFlat.place(cx, h, cz, 0, 1, 1);
+          else props.roof.place(cx, h, cz, 0, 1, 1);
+          // Keep the entrance and windows on the same front face for every building style.
+          const windowY = h + (tall ? 0.4 : 0.29);
+          props.window.place(cx - 0.2, windowY, cz - 0.373, 0, 1, 1);
+          props.window.place(cx + 0.2, windowY, cz - 0.373, 0, 1, 1);
           props.door.place(cx, h + 0.13, cz - 0.38, 0, 1, 1);
           props.contact.place(cx, h + 0.03, cz, 0, 0.62, 1);
         } else if (tile === "B") props.deck.place(cx, 0.02, cz, 0, 1, 1);
