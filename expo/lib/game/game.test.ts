@@ -170,3 +170,31 @@ test("a machine in a tunnel bore stands on the bore's floor, not up on the ridge
   expect(body.y).toBeLessThan(1.5);
   expect(Math.abs((body.z ?? 0) - mouth)).toBeLessThan(0.3);
 });
+
+
+test("finished jobs persist their resulting tile in the authoritative world grid", () => {
+  const base = { ...newGame(), owned: [...VEHICLES.map((v) => v.id)] };
+  const run = (machine: Parameters<typeof applyWork>[1], x: number, y: number, tile: Parameters<typeof setTile>[3], loaded = false) => {
+    const grid = setTile("g".repeat(N * N), x, y, tile);
+    const result = applyWork({ ...base, grid, loaded }, machine, x, y);
+    expect(result).not.toBeNull();
+    return result!;
+  };
+
+  expect(getTile(run("tractor", 2, 2, "f").state.grid, 2, 2)).toBe("s");
+  expect(getTile(run("excavator", 3, 2, "w").state.grid, 3, 2)).toBe("h");
+  expect(getTile(run("excavator", 4, 2, "r").state.grid, 4, 2)).toBe("h");
+  expect(getTile(run("excavator", 5, 2, "m").state.grid, 5, 2)).toBe("t");
+  expect(getTile(run("bulldozer", 6, 2, "s").state.grid, 6, 2)).toBe("d");
+  expect(getTile(run("roller", 7, 2, "d").state.grid, 7, 2)).toBe("o");
+  expect(getTile(run("crane", 8, 2, "d").state.grid, 8, 2)).toBe("b");
+  expect(getTile(run("crane", 9, 2, "a").state.grid, 9, 2)).toBe("B");
+
+  const loaded = run("dump", 10, 2, "h");
+  expect(getTile(loaded.state.grid, 10, 2)).toBe("d");
+  expect(loaded.state.loaded).toBe(true);
+
+  const delivered = run("dump", 11, 2, "c", true);
+  expect(getTile(delivered.state.grid, 11, 2)).toBe("c");
+  expect(delivered.state.loaded).toBe(false);
+});
