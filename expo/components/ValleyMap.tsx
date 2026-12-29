@@ -2,7 +2,7 @@ import { Image } from "expo-image";
 import { memo } from "react";
 import { View } from "react-native";
 
-import { getTile, N, type Tile } from "@/lib/game/world";
+import { N, type Tile } from "@/lib/game/world";
 import { SPRITE } from "@/lib/sprites";
 import { GRASS_ALT, GROUND, HUD, ROAD_LINE, STUMP, STUMP_RING, SWAMP_ALT, TILE } from "@/lib/terrain";
 
@@ -17,14 +17,14 @@ function ground(tile: Tile, x: number, y: number): string {
 const SPRITE_FOR: Partial<Record<Tile, number>> = { f: SPRITE.tree, r: SPRITE.rock, h: SPRITE.heap, b: SPRITE.house };
 const isRoad = (tile: Tile) => tile === "o" || tile === "B";
 
-function TileView({ tile, x, y, grid }: { tile: Tile; x: number; y: number; grid: string }) {
+function TileView({ tile, x, y, row, above, below }: { tile: Tile; x: number; y: number; row: string; above: string; below: string }) {
   const sprite = tile === "m" ? (odd(x, y) ? SPRITE.rock : undefined) : SPRITE_FOR[tile];
   const over = tile === "f" ? 10 : tile === "b" ? -3 : 2;
   const road = tile === "o" ? {
-    north: y > 0 && isRoad(getTile(grid, x, y - 1)),
-    east: x < N - 1 && isRoad(getTile(grid, x + 1, y)),
-    south: y < N - 1 && isRoad(getTile(grid, x, y + 1)),
-    west: x > 0 && isRoad(getTile(grid, x - 1, y)),
+    north: y > 0 && isRoad((above[x] ?? " ") as Tile),
+    east: x < N - 1 && isRoad((row[x + 1] ?? " ") as Tile),
+    south: y < N - 1 && isRoad((below[x] ?? " ") as Tile),
+    west: x > 0 && isRoad((row[x - 1] ?? " ") as Tile),
   } : null;
   const roadArm = { position: "absolute" as const, backgroundColor: ROAD_LINE, opacity: 0.58 };
   return (
@@ -80,11 +80,11 @@ function TileView({ tile, x, y, grid }: { tile: Tile; x: number; y: number; grid
   );
 }
 
-const Row = memo(function Row({ row, y, grid }: { row: string; y: number; grid: string }) {
+const Row = memo(function Row({ row, y, above, below }: { row: string; y: number; above: string; below: string }) {
   return (
     <View style={{ flexDirection: "row" }}>
       {row.split("").map((tile, x) => (
-        <TileView key={x} tile={tile as Tile} x={x} y={y} grid={grid} />
+        <TileView key={x} tile={tile as Tile} x={x} y={y} row={row} above={above} below={below} />
       ))}
     </View>
   );
@@ -97,7 +97,7 @@ export const ValleyMap = memo(function ValleyMap({ grid }: { grid: string }) {
   return (
     <View style={{ width: N * TILE, height: N * TILE }}>
       {rows.map((row, y) => (
-        <Row key={y} row={row} y={y} grid={grid} />
+        <Row key={y} row={row} y={y} above={rows[y - 1] ?? ""} below={rows[y + 1] ?? ""} />
       ))}
     </View>
   );
