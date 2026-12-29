@@ -292,6 +292,8 @@ export function buildValley(scene: THREE.Scene, camera: THREE.PerspectiveCamera,
     rock: new THREE.Color("#a3a7ab"),
     chips: new THREE.Color("#d2ae76"),
   };
+  // Reused world-space position for dust emitted by the active machine tool.
+  const toolDustOrigin = new THREE.Vector3();
   const dustOf = (tile: Tile) => {
     if (tile === "w" || tile === "a") return dustColor.mud;
     if (tile === "g" || tile === "s") return dustColor.grass;
@@ -364,6 +366,11 @@ export function buildValley(scene: THREE.Scene, camera: THREE.PerspectiveCamera,
 
       // Dust: a trail behind a moving machine, thicker in a slide and thin on a road; a spray off the job in hand.
       if (dt > 0) {
+        // Resolve the current tool pose after the vehicle and tool transforms have been applied.
+        // Work dust now starts at the actual implement (bucket, blade, bed, drum or boom),
+        // rather than appearing at random points across the target tile.
+        carrier.updateMatrixWorld(true);
+        model.tool.getWorldPosition(toolDustOrigin);
         const under = getTile(view.grid, Math.floor(body.x), Math.floor(body.y));
         const paved = under === "o" || under === "B";
         const pace = Math.abs(body.speed);
@@ -390,9 +397,9 @@ export function buildValley(scene: THREE.Scene, camera: THREE.PerspectiveCamera,
           const color = dustOf(getTile(view.grid, ahead.x, ahead.y));
           while (spray >= 1) {
             spray -= 1;
-            const px = ahead.x + 0.2 + Math.random() * 0.6;
-            const pz = ahead.y + 0.2 + Math.random() * 0.6;
-            dust.puff(px, heightAt(px, pz) + 0.08, pz, (Math.random() - 0.5) * 0.9, 0.7 + Math.random() * 0.8, (Math.random() - 0.5) * 0.9, 0.07 + Math.random() * 0.08, color);
+            const px = toolDustOrigin.x + (Math.random() - 0.5) * 0.24;
+            const pz = toolDustOrigin.z + (Math.random() - 0.5) * 0.24;
+            dust.puff(px, toolDustOrigin.y + 0.08, pz, (Math.random() - 0.5) * 0.9, 0.7 + Math.random() * 0.8, (Math.random() - 0.5) * 0.9, 0.07 + Math.random() * 0.08, color);
           }
         }
         dust.update(dt);
