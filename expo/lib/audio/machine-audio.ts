@@ -43,6 +43,12 @@ function webSelect(machine: VehicleId) {
   webPlayers.clear();
   webWork = null;
   webMachine = machine;
+  if (!unsubscribeSettings) {
+    unsubscribeSettings = subscribeAudioSettings(() => {
+      webApply();
+      if (getAudioSettings().enabled && webWork) webRun(webPlayers.get(webWork.loop));
+    });
+  }
   const sounds = MACHINE_SOUNDS[machine];
   for (const clip of machineClips(machine)) {
     try {
@@ -146,6 +152,8 @@ function webRelease() {
   webPlayers.clear();
   webMachine = null;
   webWork = null;
+  unsubscribeSettings?.();
+  unsubscribeSettings = null;
 }
 
 const safe = (run: () => void) => {
