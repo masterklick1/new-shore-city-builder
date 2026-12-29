@@ -397,12 +397,12 @@ export default function PlayScreen() {
           </Text>
         </Pressable>
 
-        <View style={{ flexDirection: "row", justifyContent: "space-between", gap: landscape ? 6 : 12 }}>
-          <View style={{ flexDirection: "row", gap: 12 }}>
+        <View style={{ flexDirection: "row", justifyContent: "space-between", gap: landscape ? 6 : 12, flexShrink: 0 }}>
+          <View style={{ flexDirection: "row", gap: landscape ? 6 : 12, flexShrink: 0 }}>
             <HoldButton icon="arrow.left" label={t.left} compact={landscape} onHold={(down) => holdControl("steer", -1, down)} />
             <HoldButton icon="arrow.right" label={t.right} compact={landscape} onHold={(down) => holdControl("steer", 1, down)} />
           </View>
-          <View style={{ flexDirection: "row", gap: 12 }}>
+          <View style={{ flexDirection: "row", gap: landscape ? 6 : 12, flexShrink: 0 }}>
             <HoldButton icon="arrow.down" label={t.brake} compact={landscape} onHold={(down) => holdControl("throttle", -1, down)} />
             <HoldButton icon="arrow.up" label={t.gas} compact={landscape} onHold={(down) => holdControl("throttle", 1, down)} />
           </View>
