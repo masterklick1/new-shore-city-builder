@@ -15,8 +15,6 @@ let webLastUnlockAt = 0;
 let autoplayBlocked = false;
 let webVisibilityListener: (() => void) | null = null;
 let webGestureListener: (() => void) | null = null;
-let nativeModuleWarningShown = false;
-const pushed = new Map<Player, { volume: number; rate: number }>();
 
 // A player can already be gone (released, or its page element removed): sound never breaks the game.
 
