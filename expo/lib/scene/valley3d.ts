@@ -26,10 +26,15 @@ export type ValleyView = {
 };
 
 const WATER_LEVEL = -0.14;
-const RESIDENTIAL_ASSETS: Record<BuildingType, number> = {
+const BUILDING_ASSETS: Record<BuildingType, number> = {
   "economic-house": require("@/assets/3d/city/residential/casa_economica.glb"),
   apartment: require("@/assets/3d/city/residential/predio_apartamentos.glb"),
   tower: require("@/assets/3d/city/residential/predio_alto.glb"),
+  shop: require("@/assets/3d/city/commercial/loja_simples.glb"),
+  school: require("@/assets/3d/city/public/escola.glb"),
+  hospital: require("@/assets/3d/city/public/hospital.glb"),
+  police: require("@/assets/3d/city/public/policia.glb"),
+  factory: require("@/assets/3d/city/industrial/fabrica.glb"),
 };
 const odd = (x: number, y: number) => (((x * 73856093) ^ (y * 19349663)) >>> 0) % 3 === 0;
 const jitter = (x: number, y: number, salt: number) => ((((x * 374761393) ^ (y * 668265263) ^ (salt * 2147483647)) >>> 0) % 1000) / 1000;
@@ -391,7 +396,7 @@ export function buildValley(scene: THREE.Scene, camera: THREE.PerspectiveCamera,
 
   // Driver eye heights follow the actual cab geometry in scene/machines.ts.
   // The tractor has a tall enclosed cab; the other five machines have lower cabs.
-  void Promise.all((Object.entries(RESIDENTIAL_ASSETS) as [BuildingType, number][]).map(async ([type, asset]) => {
+  void Promise.all((Object.entries(BUILDING_ASSETS) as [BuildingType, number][]).map(async ([type, asset]) => {
     const gltf = await loadGLB(asset);
     const model = gltf.scene;
     const bounds = new THREE.Box3().setFromObject(model);
