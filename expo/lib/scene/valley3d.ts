@@ -2,6 +2,7 @@ import * as THREE from "three/webgpu";
 
 import type { Body } from "@/lib/game/physics";
 import type { BuildingType } from "@/lib/game/building-catalog";
+import { loadGLB } from "@/components/three";
 import { forward, targetTile } from "@/lib/game/physics";
 import { VEHICLES, type VehicleId } from "@/lib/game/vehicles";
 import { boreFloor, CAMP, getTile, groundHeight, heightAt, N, type Tile } from "@/lib/game/world";
@@ -25,6 +26,11 @@ export type ValleyView = {
 };
 
 const WATER_LEVEL = -0.14;
+const RESIDENTIAL_ASSETS: Record<BuildingType, number> = {
+  "economic-house": require("@/assets/3d/city/residential/casa_economica.glb"),
+  apartment: require("@/assets/3d/city/residential/predio_apartamentos.glb"),
+  tower: require("@/assets/3d/city/residential/predio_alto.glb"),
+};
 const odd = (x: number, y: number) => (((x * 73856093) ^ (y * 19349663)) >>> 0) % 3 === 0;
 const jitter = (x: number, y: number, salt: number) => ((((x * 374761393) ^ (y * 668265263) ^ (salt * 2147483647)) >>> 0) % 1000) / 1000;
 
@@ -212,7 +218,16 @@ export function buildValley(scene: THREE.Scene, camera: THREE.PerspectiveCamera,
   const greens = ["#3f6f3a", "#4c8242", "#2f5a34", "#5a8f4a"].map((c) => new THREE.Color(c));
   const tint = new THREE.Color();
 
+  const buildingModels: Partial<Record<BuildingType, THREE.Group>> = {};
+  const buildingInstances: THREE.Group[] = [];
+  let buildingModelsDisposed = false;
+  let paintedTypes: Partial<Record<string, BuildingType>> = {};
+  const clearBuildingInstances = () => {
+    for (const instance of buildingInstances) scene.remove(instance);
+    buildingInstances.length = 0;
+  };
   function paint(grid: string, buildingTypes: Partial<Record<string, BuildingType>> = {}) {
+    clearBuildingInstances();
     for (let y = 0; y < N; y++) {
       for (let x = 0; x < N; x++) {
         const tile = getTile(grid, x, y);
@@ -254,18 +269,25 @@ export function buildValley(scene: THREE.Scene, camera: THREE.PerspectiveCamera,
         } else if (tile === "b") {
           // New residential builds use the selected catalog type; legacy buildings keep their old deterministic style.
           const chosen = buildingTypes[String(y * N + x)];
-          const buildingStyle = chosen === "economic-house" ? 0 : chosen === "apartment" ? 1 : chosen === "tower" ? 2 : Math.floor(jitter(x, y, 23) * 3);
-          const tall = buildingStyle === 2;
-          if (tall) props.wallTall.place(cx, h, cz, 0, 1, 1);
-          else props.wall.place(cx, h, cz, 0, 1, 1);
-          if (buildingStyle === 1 || tall) props.roofFlat.place(cx, h, cz, 0, 1, 1);
-          else props.roof.place(cx, h, cz, 0, 1, 1);
-          // Keep the entrance and windows on the same front face for every building style.
-          const windowY = h + (tall ? 0.4 : 0.29);
-          props.window.place(cx - 0.2, windowY, cz - 0.373, 0, 1, 1);
-          props.window.place(cx + 0.2, windowY, cz - 0.373, 0, 1, 1);
-          props.door.place(cx, h + 0.13, cz - 0.38, 0, 1, 1);
-          props.contact.place(cx, h + 0.03, cz, 0, 0.62, 1);
+          const template = chosen ? buildingModels[chosen] : undefined;
+          if (template) {
+            const instance = template.clone(true);
+            instance.position.set(cx, h, cz);
+            scene.add(instance);
+            buildingInstances.push(instance);
+          } else {
+            const buildingStyle = chosen === "economic-house" ? 0 : chosen === "apartment" ? 1 : chosen === "tower" ? 2 : Math.floor(jitter(x, y, 23) * 3);
+            const tall = buildingStyle === 2;
+            if (tall) props.wallTall.place(cx, h, cz, 0, 1, 1);
+            else props.wall.place(cx, h, cz, 0, 1, 1);
+            if (buildingStyle === 1 || tall) props.roofFlat.place(cx, h, cz, 0, 1, 1);
+            else props.roof.place(cx, h, cz, 0, 1, 1);
+            const windowY = h + (tall ? 0.4 : 0.29);
+            props.window.place(cx - 0.2, windowY, cz - 0.373, 0, 1, 1);
+            props.window.place(cx + 0.2, windowY, cz - 0.373, 0, 1, 1);
+            props.door.place(cx, h + 0.13, cz - 0.38, 0, 1, 1);
+            props.contact.place(cx, h + 0.03, cz, 0, 0.62, 1);
+          }
         } else if (tile === "B") props.deck.place(cx, 0.02, cz, 0, 1, 1);
         else if (tile === "c") {
           // A compact builders' base: trailer, covered unloading bay and a visible site flag.
@@ -369,6 +391,25 @@ export function buildValley(scene: THREE.Scene, camera: THREE.PerspectiveCamera,
 
   // Driver eye heights follow the actual cab geometry in scene/machines.ts.
   // The tractor has a tall enclosed cab; the other five machines have lower cabs.
+  void Promise.all((Object.entries(RESIDENTIAL_ASSETS) as [BuildingType, number][]).map(async ([type, asset]) => {
+    const gltf = await loadGLB(asset);
+    const model = gltf.scene;
+    const bounds = new THREE.Box3().setFromObject(model);
+    const size = bounds.getSize(new THREE.Vector3());
+    const horizontal = Math.max(size.x, size.z, 0.001);
+    model.scale.multiplyScalar(0.86 / horizontal);
+    const scaledBounds = new THREE.Box3().setFromObject(model);
+    const center = scaledBounds.getCenter(new THREE.Vector3());
+    model.position.x -= center.x;
+    model.position.z -= center.z;
+    model.position.y -= scaledBounds.min.y;
+    const template = new THREE.Group();
+    template.add(model);
+    buildingModels[type] = template;
+  })).then(() => {
+    if (!buildingModelsDisposed && painted) paint(painted, paintedTypes);
+  }).catch((error: unknown) => console.warn("[City buildings] GLB load failed; procedural fallback stays active.", error));
+
   const cabinEyeHeight: Record<VehicleId, number> = {
     tractor: 0.82,
     excavator: 0.55,
@@ -380,8 +421,9 @@ export function buildValley(scene: THREE.Scene, camera: THREE.PerspectiveCamera,
 
   return {
     update(view: ValleyView, dt: number, elapsed: number) {
-      if (view.grid !== painted) {
+      if (view.grid !== painted || view.buildingTypes !== paintedTypes) {
         painted = view.grid;
+        paintedTypes = view.buildingTypes;
         paint(view.grid, view.buildingTypes);
       }
       if (view.machine !== shown) {
@@ -544,6 +586,17 @@ export function buildValley(scene: THREE.Scene, camera: THREE.PerspectiveCamera,
       first = true;
     },
     dispose() {
+      buildingModelsDisposed = true;
+      clearBuildingInstances();
+      for (const template of Object.values(buildingModels)) {
+        template.traverse((object) => {
+          if (object instanceof THREE.Mesh) {
+            object.geometry.dispose();
+            const materials = Array.isArray(object.material) ? object.material : [object.material];
+            for (const material of materials) material.dispose();
+          }
+        });
+      }
       for (const p of Object.values(props)) scene.remove(p.mesh);
       scene.remove(landMesh, carrier, ring, faceMesh);
       faces.dispose();
