@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState, type RefObject } from "react";
-import { PanResponder, Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { PanResponder, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { makeWater, Scene3D, type Scene3DApi } from "@/components/three";
@@ -21,7 +21,12 @@ type Props = {
 export function Valley3D({ advance, label, lang, onReturnToBase, onFail }: Props) {
   const t = STRINGS[lang];
   const insets = useSafeAreaInsets();
-  const controlsTop = Math.max(68, insets.top + 12);
+  const { width, height } = useWindowDimensions();
+  // On narrow portrait phones, keep camera controls below the wrapped objective HUD.
+  const compactPortrait = width < 430 && height >= width;
+  const controlsTop = compactPortrait
+    ? Math.max(124, insets.top + 112)
+    : Math.max(68, insets.top + 12);
   const controlsLeft = 14 + insets.left;
   const controlsRight = 14 + insets.right;
   const valley = useRef<ReturnType<typeof buildValley> | null>(null);
