@@ -49,7 +49,7 @@ function setLevel(player: Player | undefined, volume: number, rate: number) {
 }
 
 const run = (player: Player | undefined) => {
-  if (player && !player.playing) safe(() => player.play());
+  if (player && !player.playing) safe(() => { void Promise.resolve(player.play()).catch(() => {}); });
 };
 const halt = (player: Player | undefined) => {
   if (player && player.playing) safe(() => player.pause());
@@ -111,7 +111,7 @@ export const machineAudio = {
     unload();
     if (!modeSet) {
       modeSet = true;
-      ExpoAudio.setAudioModeAsync({ playsInSilentMode: false, interruptionMode: "mixWithOthers", shouldPlayInBackground: false }).catch(() => {});
+      ExpoAudio.setAudioModeAsync({ playsInSilentMode: true, interruptionMode: "mixWithOthers", shouldPlayInBackground: false }).catch(() => {});
     }
     const players = new Map<ClipId, Player>();
     const sounds = MACHINE_SOUNDS[machine];
@@ -142,6 +142,16 @@ export const machineAudio = {
         if (audible() && work) run(loaded?.players.get(work.loop));
       });
     }
+    apply();
+  },
+
+  /** Starts the engine directly inside a user gesture so browsers allow subsequent gameplay audio. */
+  unlock() {
+    if (!loaded || !getAudioSettings().enabled) return;
+    const engine = loaded.players.get(MACHINE_SOUNDS[loaded.machine].engine);
+    if (!engine) return;
+    setLevel(engine, Math.max(level.engineVolume, 0.45) * getAudioSettings().volume, level.engineRate);
+    run(engine);
     apply();
   },
 
