@@ -190,8 +190,10 @@ export const machineAudio = {
     const { players } = loaded;
     const finished = work;
     work = null;
-    halt(players.get(finished.loop));
-    if (finished.start) halt(players.get(finished.start));
+    // Stop repeating the work loop, but let its current pass and the one-shot
+    // start clip finish naturally instead of truncating both at job completion.
+    const loopPlayer = players.get(finished.loop);
+    if (loopPlayer) safe(() => { loopPlayer.loop = false; });
     level = mix(0, 0, false);
     apply();
     if (audible() && finished.end) once(players.get(finished.end));
