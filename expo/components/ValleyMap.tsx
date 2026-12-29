@@ -15,16 +15,16 @@ function ground(tile: Tile, x: number, y: number): string {
 }
 
 const SPRITE_FOR: Partial<Record<Tile, number>> = { f: SPRITE.tree, r: SPRITE.rock, h: SPRITE.heap, b: SPRITE.house };
-const isRoad = (tile: Tile) => tile === "o" || tile === "B";
+const isRoad = (tile: string) => tile === "o" || tile === "B";
 
 function TileView({ tile, x, y, row, above, below }: { tile: Tile; x: number; y: number; row: string; above: string; below: string }) {
   const sprite = tile === "m" ? (odd(x, y) ? SPRITE.rock : undefined) : SPRITE_FOR[tile];
   const over = tile === "f" ? 10 : tile === "b" ? -3 : 2;
   const road = tile === "o" ? {
-    north: y > 0 && isRoad((above[x] ?? " ") as Tile),
-    east: x < N - 1 && isRoad((row[x + 1] ?? " ") as Tile),
-    south: y < N - 1 && isRoad((below[x] ?? " ") as Tile),
-    west: x > 0 && isRoad((row[x - 1] ?? " ") as Tile),
+    north: y > 0 && isRoad(above[x] ?? " "),
+    east: x < N - 1 && isRoad(row[x + 1] ?? " "),
+    south: y < N - 1 && isRoad(below[x] ?? " "),
+    west: x > 0 && isRoad(row[x - 1] ?? " "),
   } : null;
   const roadArm = { position: "absolute" as const, backgroundColor: ROAD_LINE, opacity: 0.58 };
   return (
