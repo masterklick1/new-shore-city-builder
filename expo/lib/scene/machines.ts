@@ -6,6 +6,8 @@ export type MachineModel = {
   root: THREE.Group;
   /** The working part (boom, blade, bed, drum arm): it moves while the machine does a job. */
   tool: THREE.Object3D;
+  /** World-space anchor for dust emitted where this machine meets the work surface. */
+  workPoint: THREE.Object3D;
   /** Shown while the dump truck's bed is full. */
   load?: THREE.Object3D;
   /** Front wheels that turn with the steering. */
@@ -325,8 +327,20 @@ function build(id: VehicleId, kit: Kit): MachineModel {
       break;
     }
   }
+  const workPoint = new THREE.Object3D();
+  // Anchors are local to the moving implement and sit at its actual working edge.
+  const workPointByMachine: Record<VehicleId, [number, number, number]> = {
+    tractor: [0, -0.12, 0.23],
+    excavator: [0, 0, -0.76],
+    bulldozer: [0, -0.13, 0],
+    dump: [0, -0.08, -0.60],
+    roller: [0, -0.19, 0],
+    crane: [0, -0.32, -0.98],
+  };
+  workPoint.position.set(...workPointByMachine[id]);
+  tool.add(workPoint);
   addFinishDetails(root, id, kit);
-  return { root, tool, load, steered, wheels };
+  return { root, tool, workPoint, load, steered, wheels };
 }
 
 /** All six machines, sharing one set of geometries and materials. */
