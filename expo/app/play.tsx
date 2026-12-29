@@ -330,8 +330,14 @@ export default function PlayScreen() {
 
       {/* Bottom: the machines you own, the tool, the pedals. */}
       <View style={{ position: "absolute", left: 12 + insets.left, right: 12 + insets.right, bottom: insets.bottom + 12, gap: landscape ? 8 : 12, flexDirection: landscape ? "row" : "column", alignItems: landscape ? "flex-end" : "stretch" }}>
-        <View style={{ flex: landscape ? 1 : undefined, maxWidth: landscape ? 260 : undefined, flexDirection: "row", alignItems: "center", gap: 8 }}>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flex: 1 }} contentContainerStyle={{ gap: 8, paddingRight: 8 }}>
+        <View style={{ flex: 1, minWidth: 0, maxWidth: landscape ? 520 : undefined, flexDirection: "row", alignItems: "center", gap: 8 }}>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator
+            directionalLockEnabled
+            style={{ flex: 1, minWidth: 0 }}
+            contentContainerStyle={{ gap: 8, paddingRight: 12, alignItems: "center" }}
+          >
             {save.owned.map((id) => {
               const selected = id === save.machine;
               return (
@@ -391,12 +397,12 @@ export default function PlayScreen() {
           </Text>
         </Pressable>
 
-        <View style={{ flexDirection: "row", justifyContent: "space-between", gap: landscape ? 6 : 12 }}>
-          <View style={{ flexDirection: "row", gap: 12 }}>
+        <View style={{ flexDirection: "row", justifyContent: "space-between", gap: landscape ? 6 : 12, flexShrink: 0 }}>
+          <View style={{ flexDirection: "row", gap: landscape ? 6 : 12, flexShrink: 0 }}>
             <HoldButton icon="arrow.left" label={t.left} compact={landscape} onHold={(down) => holdControl("steer", -1, down)} />
             <HoldButton icon="arrow.right" label={t.right} compact={landscape} onHold={(down) => holdControl("steer", 1, down)} />
           </View>
-          <View style={{ flexDirection: "row", gap: 12 }}>
+          <View style={{ flexDirection: "row", gap: landscape ? 6 : 12, flexShrink: 0 }}>
             <HoldButton icon="arrow.down" label={t.brake} compact={landscape} onHold={(down) => holdControl("throttle", -1, down)} />
             <HoldButton icon="arrow.up" label={t.gas} compact={landscape} onHold={(down) => holdControl("throttle", 1, down)} />
           </View>
