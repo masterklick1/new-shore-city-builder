@@ -330,8 +330,14 @@ export default function PlayScreen() {
 
       {/* Bottom: the machines you own, the tool, the pedals. */}
       <View style={{ position: "absolute", left: 12 + insets.left, right: 12 + insets.right, bottom: insets.bottom + 12, gap: landscape ? 8 : 12, flexDirection: landscape ? "row" : "column", alignItems: landscape ? "flex-end" : "stretch" }}>
-        <View style={{ flex: landscape ? 1 : undefined, maxWidth: landscape ? 260 : undefined, flexDirection: "row", alignItems: "center", gap: 8 }}>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flex: 1 }} contentContainerStyle={{ gap: 8, paddingRight: 8 }}>
+        <View style={{ flex: 1, minWidth: 0, maxWidth: landscape ? 520 : undefined, flexDirection: "row", alignItems: "center", gap: 8 }}>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator
+            directionalLockEnabled
+            style={{ flex: 1, minWidth: 0 }}
+            contentContainerStyle={{ gap: 8, paddingRight: 12, alignItems: "center" }}
+          >
             {save.owned.map((id) => {
               const selected = id === save.machine;
               return (
