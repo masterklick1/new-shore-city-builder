@@ -134,6 +134,7 @@ export default function PlayScreen() {
       if (["INPUT", "TEXTAREA"].includes((event.target as HTMLElement | null)?.tagName ?? "")) return;
       if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "w", "W", "a", "A", "s", "S", "d", "D"].includes(event.key)) {
         event.preventDefault();
+        machineAudio.unlock();
         pressed.add(event.key);
         sync();
       }
@@ -203,6 +204,7 @@ export default function PlayScreen() {
   const wanted = objective ? MACHINE_FOR[objective.kind] : null;
 
   const holdControl = (axis: "throttle" | "steer", value: number, down: boolean) => {
+    if (down) machineAudio.unlock();
     input.current[axis] = down ? value : input.current[axis] === value ? 0 : input.current[axis];
   };
 
@@ -211,6 +213,7 @@ export default function PlayScreen() {
     const at = target;
     const ms = workSeconds(live.current.level) * 1000;
     setWorking(true);
+    machineAudio.unlock();
     job.current = { start: Date.now(), ms };
     tick();
     machineAudio.workStart(action.kind);
@@ -314,7 +317,11 @@ export default function PlayScreen() {
           accessibilityRole="button"
           accessibilityLabel={audioSettings.enabled ? t.muteSound : t.unmuteSound}
           accessibilityState={{ checked: audioSettings.enabled }}
-          onPress={() => setAudioSettings({ enabled: !audioSettings.enabled })}
+          onPress={() => {
+            const enabled = !audioSettings.enabled;
+            setAudioSettings({ enabled });
+            if (enabled) machineAudio.unlock();
+          }}
           className="items-center justify-center active:opacity-60"
           style={{ width: 48, height: 48, borderRadius: 16, backgroundColor: HUD.panel }}
         >
