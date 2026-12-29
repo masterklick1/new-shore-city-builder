@@ -312,6 +312,17 @@ export function buildValley(scene: THREE.Scene, camera: THREE.PerspectiveCamera,
   let cameraDistance = 4.4;
   let cabinView = false;
 
+  // Driver eye heights follow the actual cab geometry in scene/machines.ts.
+  // The tractor has a tall enclosed cab; the other five machines have lower cabs.
+  const cabinEyeHeight: Record<VehicleId, number> = {
+    tractor: 0.82,
+    excavator: 0.55,
+    bulldozer: 0.53,
+    dump: 0.50,
+    roller: 0.53,
+    crane: 0.50,
+  };
+
   return {
     update(view: ValleyView, dt: number, elapsed: number) {
       if (view.grid !== painted) {
@@ -387,8 +398,9 @@ export function buildValley(scene: THREE.Scene, camera: THREE.PerspectiveCamera,
       // Exterior chase view or a driver-height cab view; both track the same live vehicle pose.
       const f = forward(body.heading + (cabinView ? 0 : cameraOrbit));
       if (cabinView) {
-        wantEye.set(body.x + f.x * 0.02, z + 0.88, body.y + f.y * 0.02);
-        wantLook.set(body.x + f.x * 6.5, z + 0.82, body.y + f.y * 6.5);
+        const eyeHeight = cabinEyeHeight[view.machine];
+        wantEye.set(body.x + f.x * 0.02, z + eyeHeight, body.y + f.y * 0.02);
+        wantLook.set(body.x + f.x * 6.5, z + eyeHeight - 0.06, body.y + f.y * 6.5);
       } else {
         const eyeX = body.x - f.x * cameraDistance;
         const eyeZ = body.y - f.y * cameraDistance;
