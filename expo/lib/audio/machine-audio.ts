@@ -31,135 +31,122 @@ let pushedAt = 0;
 let webPlayers = new Map<ClipId, HTMLAudioElement>();
 let webMachine: VehicleId | null = null;
 let webWork: WorkSounds | null = null;
+let webUnlocked = false;
+let autoplayBlocked = false;
+let webVisibilityListener: (() => void) | null = null;
+let webGestureListener: (() => void) | null = null;
+let nativeModuleWarningShown = false;
 const pushed = new Map<Player, { volume: number; rate: number }>();
 
 // A player can already be gone (released, or its page element removed): sound never breaks the game.
 
 // Web Preview uses native HTMLAudioElement playback. This keeps play() directly inside
 // the pointer gesture; Expo Audio's web bridge can lose browser user activation.
+function warnAudio(message: string, error?: unknown) {
+  if (__DEV__) console.warn(`[machine-audio] ${message}`, error ?? "");
+}
 function webSelect(machine: VehicleId) {
   if (webMachine === machine && webPlayers.size) return;
-  webPlayers.forEach((player) => { player.pause(); player.removeAttribute("src"); });
-  webPlayers.clear();
-  webWork = null;
-  webMachine = machine;
-  if (!unsubscribeSettings) {
-    unsubscribeSettings = subscribeAudioSettings(() => {
-      webApply();
-      if (getAudioSettings().enabled && webWork) webRun(webPlayers.get(webWork.loop));
-    });
+  webPlayers.forEach((player) => { player.pause(); player.removeAttribute("src"); player.load(); });
+  webPlayers.clear(); webWork = null; webMachine = machine; webUnlocked = false; autoplayBlocked = false;
+  if (!unsubscribeSettings) unsubscribeSettings = subscribeAudioSettings(() => {
+    if (!getAudioSettings().enabled) webPlayers.forEach((player) => player.pause());
+    else if (webUnlocked && !document.hidden) { webApply(); if (webWork) webRun(webPlayers.get(webWork.loop)); }
+  });
+  if (!webGestureListener) {
+    const unlockFromGesture = () => webUnlock();
+    document.addEventListener("pointerdown", unlockFromGesture, true);
+    document.addEventListener("keydown", unlockFromGesture, true);
+    webGestureListener = () => { document.removeEventListener("pointerdown", unlockFromGesture, true); document.removeEventListener("keydown", unlockFromGesture, true); };
+  }
+  if (!webVisibilityListener) {
+    const onVisibility = () => { if (document.hidden) webPlayers.forEach((player) => player.pause()); else if (webUnlocked && getAudioSettings().enabled) webApply(); };
+    document.addEventListener("visibilitychange", onVisibility);
+    webVisibilityListener = () => document.removeEventListener("visibilitychange", onVisibility);
   }
   const sounds = MACHINE_SOUNDS[machine];
   for (const clip of machineClips(machine)) {
     try {
       const asset = Asset.fromModule(CLIP_SOURCE[clip]);
-      const player = new Audio(asset.uri);
-      player.preload = "auto";
-      player.volume = 0;
+      const player = new Audio(asset.localUri ?? asset.uri);
+      player.preload = "auto"; player.volume = 0;
+      player.addEventListener("error", () => warnAudio(`WAV load failed: ${clip}`, player.error));
       if (clip === sounds.engine || clip === sounds.drive) player.loop = true;
       webPlayers.set(clip, player);
-    } catch {}
+    } catch (error) { warnAudio(`Could not create audio player: ${clip}`, error); }
   }
 }
-
 function webRun(player: HTMLAudioElement | undefined) {
-  if (!player) return;
-  // Called synchronously from a user gesture for the engine; never await before play().
-  const result = player.play();
-  void result.catch(() => {});
+  if (!player || !webUnlocked || document.hidden || !getAudioSettings().enabled) return;
+  try {
+    void player.play().catch((error) => { autoplayBlocked = true; webUnlocked = false; warnAudio("Playback blocked; waiting for the next user gesture.", error); });
+  } catch (error) { autoplayBlocked = true; webUnlocked = false; warnAudio("Playback failed.", error); }
 }
-
 function webApply() {
-  if (!webMachine) return;
+  if (!webMachine || !webUnlocked || document.hidden) return;
   const settings = getAudioSettings();
-  if (!settings.enabled) {
-    webPlayers.forEach((player) => player.pause());
-    return;
-  }
-  const sounds = MACHINE_SOUNDS[webMachine];
-  const engine = webPlayers.get(sounds.engine);
-  if (engine) {
-    engine.volume = Math.min(1, Math.max(0, level.engineVolume * settings.volume));
-    engine.playbackRate = level.engineRate;
-    if (engine.paused) webRun(engine);
-  }
+  if (!settings.enabled) { webPlayers.forEach((player) => player.pause()); return; }
+  const sounds = MACHINE_SOUNDS[webMachine], engine = webPlayers.get(sounds.engine);
+  if (engine) { engine.volume = Math.min(1, Math.max(0, level.engineVolume * settings.volume)); engine.playbackRate = level.engineRate; if (engine.paused) webRun(engine); }
   const drive = sounds.drive ? webPlayers.get(sounds.drive) : undefined;
   if (drive) {
-    drive.volume = Math.min(1, Math.max(0, level.driveVolume * settings.volume));
-    drive.playbackRate = level.driveRate;
-    if (level.driveVolume > 0 && !webWork) { if (drive.paused) webRun(drive); }
-    else drive.pause();
+    drive.volume = Math.min(1, Math.max(0, level.driveVolume * settings.volume)); drive.playbackRate = level.driveRate;
+    if (level.driveVolume > 0 && !webWork) { if (drive.paused) webRun(drive); } else drive.pause();
   }
-  if (webWork) {
-    for (const clip of [webWork.start, webWork.loop, webWork.end]) {
-      if (clip) {
-        const player = webPlayers.get(clip);
-        if (player) player.volume = Math.min(1, webWork ? level.workVolume * settings.volume : 0);
-      }
-    }
+  if (webWork) for (const clip of [webWork.start, webWork.loop, webWork.end]) if (clip) {
+    const player = webPlayers.get(clip); if (player) player.volume = Math.min(1, level.workVolume * settings.volume);
   }
 }
-
 function webUnlock() {
-  if (!webMachine || !getAudioSettings().enabled) return;
+  if (!webMachine || !getAudioSettings().enabled || document.hidden) return;
   const engine = webPlayers.get(MACHINE_SOUNDS[webMachine].engine);
-  if (engine) {
-    engine.volume = Math.min(1, Math.max(0, Math.max(level.engineVolume, 0.45) * getAudioSettings().volume));
-    webRun(engine);
-  }
-  webApply();
+  if (!engine) { warnAudio("Engine clip is missing; check bundled WAV assets."); return; }
+  try {
+    engine.volume = Math.min(1, Math.max(0.45, level.engineVolume) * getAudioSettings().volume);
+    void engine.play().then(() => {
+      webUnlocked = true; autoplayBlocked = false;
+      for (const [clip, player] of webPlayers) {
+        if (player === engine) continue;
+        const wasMuted = player.muted; player.muted = true;
+        try {
+          void player.play().then(() => { player.pause(); try { player.currentTime = 0; } catch {} player.muted = wasMuted; })
+            .catch((error) => { player.muted = wasMuted; warnAudio(`Could not unlock clip: ${clip}`, error); });
+        } catch (error) { player.muted = wasMuted; warnAudio(`Could not unlock clip: ${clip}`, error); }
+      }
+      webApply();
+    }).catch((error) => { webUnlocked = false; autoplayBlocked = true; warnAudio("Engine playback was blocked; tap again to enable sound.", error); });
+  } catch (error) { webUnlocked = false; autoplayBlocked = true; warnAudio("Engine playback failed.", error); }
 }
-
 function webDrive(speedRatio: number, throttle: number) {
-  const now = Date.now();
-  if (now - pushedAt < 80) return;
-  pushedAt = now;
+  const now = Date.now(); if (now - pushedAt < 80) return; pushedAt = now;
   level = mix(speedRatio, throttle, webWork !== null);
-  webApply();
+  if (webUnlocked && !autoplayBlocked) webApply();
 }
-
 function webWorkStart(kind: ActionKind) {
   if (!webMachine) return;
-  const sounds = workSounds(webMachine, kind);
-  webWork = sounds;
-  level = mix(0, 0, true);
+  const sounds = workSounds(webMachine, kind); webWork = sounds; level = mix(0, 0, true);
+  if (!webUnlocked || !getAudioSettings().enabled) return;
   const loop = webPlayers.get(sounds.loop);
-  if (loop) { loop.loop = true; loop.currentTime = 0; loop.volume = level.workVolume * getAudioSettings().volume; webRun(loop); }
-  if (sounds.start) {
-    const start = webPlayers.get(sounds.start);
-    if (start) { start.currentTime = 0; start.volume = level.workVolume * getAudioSettings().volume; webRun(start); }
-  }
+  if (loop) { loop.loop = true; try { if (loop.readyState >= HTMLMediaElement.HAVE_METADATA) loop.currentTime = 0; } catch {} loop.volume = level.workVolume * getAudioSettings().volume; webRun(loop); }
+  if (sounds.start) { const player = webPlayers.get(sounds.start); if (player) { try { if (player.readyState >= HTMLMediaElement.HAVE_METADATA) player.currentTime = 0; } catch {} player.volume = level.workVolume * getAudioSettings().volume; webRun(player); } }
   webApply();
 }
-
 function webWorkEnd() {
   if (!webWork) return;
-  const finished = webWork;
-  webWork = null;
-  const loop = webPlayers.get(finished.loop);
-  if (loop) loop.pause();
-  if (finished.start) webPlayers.get(finished.start)?.pause();
-  level = mix(0, 0, false);
-  webApply();
-  if (finished.end) {
-    const end = webPlayers.get(finished.end);
-    if (end) { end.currentTime = 0; end.volume = level.workVolume * getAudioSettings().volume; webRun(end); }
-  }
+  const finished = webWork; webWork = null;
+  webPlayers.get(finished.loop)?.pause(); if (finished.start) webPlayers.get(finished.start)?.pause();
+  level = mix(0, 0, false); webApply();
+  if (webUnlocked && finished.end) { const player = webPlayers.get(finished.end); if (player) { try { if (player.readyState >= HTMLMediaElement.HAVE_METADATA) player.currentTime = 0; } catch {} player.volume = level.workVolume * getAudioSettings().volume; webRun(player); } }
 }
-
 function webRelease() {
   webPlayers.forEach((player) => { player.pause(); player.removeAttribute("src"); player.load(); });
-  webPlayers.clear();
-  webMachine = null;
-  webWork = null;
-  unsubscribeSettings?.();
-  unsubscribeSettings = null;
+  webPlayers.clear(); webMachine = null; webWork = null; webUnlocked = false; autoplayBlocked = false;
+  webVisibilityListener?.(); webVisibilityListener = null; webGestureListener?.(); webGestureListener = null;
+  unsubscribeSettings?.(); unsubscribeSettings = null;
 }
 
-const safe = (run: () => void) => {
-  try {
-    run();
-  } catch {}
+const safe = (run: () => void, context = "Native audio operation") => {
+  try { run(); } catch (error) { warnAudio(`${context} failed.`, error); }
 };
 
 const audible = () => loaded !== null && !suspended && getAudioSettings().enabled;
@@ -168,14 +155,14 @@ function setLevel(player: Player | undefined, volume: number, rate: number) {
   if (!player) return;
   const before = pushed.get(player);
   const v = Math.min(1, Math.max(0, volume));
-  if (!before || Math.abs(before.volume - v) > 0.01) safe(() => { player.volume = v; });
+  if (!before || Math.abs(before.volume - v) > 0.01) safe(() => { player.volume = v; }, "set volume");
   // The pitch follows the revs, as an engine's does.
-  if (!before || Math.abs(before.rate - rate) > 0.01) safe(() => { player.shouldCorrectPitch = false; player.setPlaybackRate(rate); });
+  if (!before || Math.abs(before.rate - rate) > 0.01) safe(() => { if (player.isLoaded !== false) { player.shouldCorrectPitch = false; player.setPlaybackRate(rate); } }, "setPlaybackRate");
   pushed.set(player, { volume: v, rate });
 }
 
 const run = (player: Player | undefined) => {
-  if (player && !player.playing) safe(() => { void Promise.resolve(player.play()).catch(() => {}); });
+  if (player && !player.playing) safe(() => { void Promise.resolve(player.play()).catch((error) => warnAudio("Native player.play() failed.", error)); }, "player.play");
 };
 const halt = (player: Player | undefined) => {
   if (player && player.playing) safe(() => player.pause());
@@ -183,7 +170,7 @@ const halt = (player: Player | undefined) => {
 const once = (player: Player | undefined) => {
   if (!player) return;
   safe(() => {
-    player.seekTo(0).catch(() => {});
+    player.seekTo(0).catch((error) => warnAudio("seekTo failed.", error));
     player.play();
   });
 };
@@ -233,12 +220,15 @@ export const machineAudio = {
   /** Loads this machine's clips and starts its engine; the machine before it is stopped and freed. */
   select(machine: VehicleId) {
     if (Platform.OS === "web") { webSelect(machine); return; }
-    if (!ExpoAudio) return;
+    if (!ExpoAudio) {
+      if (!nativeModuleWarningShown) { nativeModuleWarningShown = true; warnAudio("ExpoAudio native module is unavailable. Rebuild the native app after installing expo-audio."); }
+      return;
+    }
     if (loaded?.machine === machine) return;
     unload();
     if (!modeSet) {
       modeSet = true;
-      ExpoAudio.setAudioModeAsync({ playsInSilentMode: true, interruptionMode: "mixWithOthers", shouldPlayInBackground: false }).catch(() => {});
+      ExpoAudio.setAudioModeAsync({ playsInSilentMode: true, interruptionMode: "mixWithOthers", shouldPlayInBackground: false }).catch((error) => warnAudio("setAudioModeAsync failed.", error));
     }
     const players = new Map<ClipId, Player>();
     const sounds = MACHINE_SOUNDS[machine];
