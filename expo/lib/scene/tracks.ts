@@ -19,7 +19,6 @@ const SURFACE_COLORS: Record<string, THREE.Color> = {
 /** A bounded, cosmetic pool of fading tyre/track impressions. It never changes the world grid or physics. */
 export function makeVehicleTracks(scene: THREE.Scene) {
   const geometry = new THREE.PlaneGeometry(1, 1);
-  geometry.rotateX(-Math.PI / 2);
   const material = new THREE.MeshBasicMaterial({
     color: "#ffffff",
     transparent: true,
