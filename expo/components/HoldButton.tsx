@@ -20,9 +20,6 @@ export function HoldButton({ icon, label, onHold, compact = false }: Props) {
       accessibilityLabel={label}
       onPressIn={() => onHold(true)}
       onPressOut={() => onHold(false)}
-      onTouchStart={() => onHold(true)}
-      onTouchEnd={() => onHold(false)}
-      onTouchCancel={() => onHold(false)}
       className="items-center justify-center active:opacity-60"
       style={{ width: compact ? 54 : 72, height: compact ? 54 : 72, borderRadius: compact ? 27 : 36, backgroundColor: HUD.panel, borderWidth: 1, borderColor: HUD.track }}
     >
