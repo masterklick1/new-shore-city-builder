@@ -40,6 +40,7 @@ export default function PlayScreen() {
 
   const body = useRef<Body>({ ...save.pose, speed: 0, steer: 0 });
   const input = useRef({ throttle: 0, steer: 0 });
+  const heldControls = useRef({ forward: false, reverse: false, left: false, right: false });
   const live = useRef({ grid: save.grid, machine: save.machine, level: save.upgrades[save.machine] ?? 0, halted: false, loaded: save.loaded, canWork: false });
   // The job in hand, for the tool's swing in 3D.
   const job = useRef<{ start: number; ms: number } | null>(null);
@@ -205,7 +206,10 @@ export default function PlayScreen() {
 
   const holdControl = (axis: "throttle" | "steer", value: number, down: boolean) => {
     if (down) machineAudio.unlock();
-    input.current[axis] = down ? value : input.current[axis] === value ? 0 : input.current[axis];
+    const key = axis === "throttle" ? (value > 0 ? "forward" : "reverse") : (value < 0 ? "left" : "right");
+    heldControls.current[key] = down;
+    input.current.throttle = heldControls.current.forward ? 1 : heldControls.current.reverse ? -1 : 0;
+    input.current.steer = heldControls.current.left ? -1 : heldControls.current.right ? 1 : 0;
   };
 
   const startWork = () => {
@@ -252,7 +256,7 @@ export default function PlayScreen() {
       <StatusBar style="light" />
 
       {view3D ? (
-        <Valley3D advance={advance} label={t.name} lang={lang} onReturnToBase={() => { input.current = { throttle: 0, steer: 0 }; body.current = { ...SPAWN, speed: 0, steer: 0, slip: 0 }; setPose({ ...SPAWN }); }} onFail={() => setView3D(false)} />
+        <Valley3D advance={advance} label={t.name} lang={lang} onReturnToBase={() => { input.current = { throttle: 0, steer: 0 }; heldControls.current = { forward: false, reverse: false, left: false, right: false }; body.current = { ...SPAWN, speed: 0, steer: 0, slip: 0 }; setPose({ ...SPAWN }); }} onFail={() => setView3D(false)} />
       ) : (
         <>
           <Animated.View style={[{ position: "absolute", left: 0, top: 0 }, mapStyle]}>
