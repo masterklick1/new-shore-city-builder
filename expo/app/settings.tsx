@@ -1,4 +1,6 @@
 import { ScrollView, View, Text as RNText } from "react-native";
+import { useLayoutEffect } from "react";
+import { useNavigation } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { LangSwitch } from "@/components/LangSwitch";
 import { SoundSettings } from "@/components/SoundSettings";
@@ -10,6 +12,8 @@ import { useThemeColors } from "@/lib/theme";
 export default function SettingsScreen() {
   const { t } = useGame();
   const colors = useThemeColors();
+  const navigation = useNavigation();
+  useLayoutEffect(() => { navigation.setOptions({ title: t.settings }); }, [navigation, t.settings]);
   const insets = useSafeAreaInsets();
   return (
     <ScrollView className="flex-1 bg-background" contentContainerStyle={{ paddingBottom: insets.bottom + 32 }}>
