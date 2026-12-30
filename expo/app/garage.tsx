@@ -10,7 +10,7 @@ import { useToast } from "@/components/ui/Toast";
 import { MAX_UPGRADE, speedBoost, upgradePrice, VEHICLES, type Vehicle } from "@/lib/game/vehicles";
 import { success } from "@/lib/haptics";
 import { MACHINE_JOB, MACHINE_NAME } from "@/lib/i18n";
-import { readable } from "@/lib/layout";
+import { useColumns } from "@/lib/layout";
 import { DISPLAY, DISPLAY_MEDIUM, MACHINE_SPRITE } from "@/lib/sprites";
 import { useGame } from "@/lib/store";
 import { useThemeColors } from "@/lib/theme";
@@ -22,6 +22,7 @@ export default function GarageScreen() {
   const navigation = useNavigation();
   const toast = useToast();
   const lang = save.lang;
+  const { columns } = useColumns(340, 16, 20);
 
   useLayoutEffect(() => {
     navigation.setOptions({
@@ -44,35 +45,38 @@ export default function GarageScreen() {
         toast.show({ message: owned ? t.upgraded : t.bought(name) });
       }
     };
+
     return (
-      <View className="flex-row gap-inset py-inset">
-        <View className="items-center justify-center rounded-card bg-foreground dark:bg-secondary" style={{ width: 104, height: 104 }}>
-          <Image source={MACHINE_SPRITE[v.id]} contentFit="contain" style={{ width: 88, height: 88, opacity: owned ? 1 : 0.6 }} />
+      <View className="rounded-card border border-border bg-card p-inset" style={{ flex: 1, marginBottom: 16, minWidth: 0 }}>
+        <View className="flex-row items-center gap-inset">
+          <View className="items-center justify-center rounded-card bg-foreground dark:bg-secondary" style={{ width: 88, height: 88 }}>
+            <Image source={MACHINE_SPRITE[v.id]} contentFit="contain" style={{ width: 76, height: 76, opacity: owned ? 1 : 0.6 }} />
+          </View>
+          <View className="flex-1" style={{ minWidth: 0 }}>
+            <RNText numberOfLines={2} style={{ fontFamily: DISPLAY, fontSize: 21, lineHeight: 27, color: colors.foreground }}>{name}</RNText>
+            <Text className="mt-inline text-[13px] leading-[18px] text-muted-foreground">
+              {Math.round(v.maxSpeed * speedBoost(level) * 9)} {t.speed}
+              {owned ? ", " + t.engine(level).toLowerCase() : ""}
+            </Text>
+          </View>
         </View>
-        <View className="flex-1">
-          <RNText style={{ fontFamily: DISPLAY, fontSize: 22, lineHeight: 28, color: colors.foreground }}>{name}</RNText>
-          <Text className="text-[15px] leading-5 text-muted-foreground">{MACHINE_JOB[v.id][lang]}</Text>
-          <Text className="mt-inline text-[13px] leading-[18px] text-muted-foreground">
-            {Math.round(v.maxSpeed * speedBoost(level) * 9)} {t.speed}
-            {owned ? `, ${t.engine(level).toLowerCase()}` : ""}
-          </Text>
+        <Text className="mt-stack min-h-[40px] text-[14px] leading-5 text-muted-foreground">{MACHINE_JOB[v.id][lang]}</Text>
+        <View className="mt-stack min-h-[44px] justify-center">
           {maxed ? (
-            <Text className="mt-stack text-[15px] leading-5 text-foreground">{t.engineMax}</Text>
+            <Text className="text-[15px] leading-5 text-foreground">{t.engineMax}</Text>
           ) : (
             <Pressable
               accessibilityRole="button"
               accessibilityState={{ disabled: !affordable }}
               disabled={!affordable}
               onPress={act}
-              className={
-                affordable
-                  ? "mt-stack flex-row items-baseline justify-center gap-stack self-start rounded-control bg-primary px-inset active:opacity-80"
-                  : "mt-stack flex-row items-baseline justify-center gap-stack self-start rounded-control bg-muted px-inset"
-              }
-              style={{ minHeight: 44, paddingVertical: 9 }}
+              className={affordable
+                ? "flex-row items-baseline justify-center gap-stack self-start rounded-control bg-primary px-inset active:opacity-80"
+                : "flex-row items-baseline justify-center gap-stack self-start rounded-control bg-muted px-inset"}
+              style={{ minHeight: 44, paddingVertical: 9, maxWidth: "100%" }}
             >
-              <RNText style={{ fontFamily: DISPLAY_MEDIUM, fontSize: 17, lineHeight: 24, color: affordable ? colors.primaryForeground : colors.mutedForeground }}>
-                {affordable ? `${owned ? t.upgrade : t.buy}  ${price}` : t.short(price - save.coins)}
+              <RNText numberOfLines={1} adjustsFontSizeToFit style={{ fontFamily: DISPLAY_MEDIUM, fontSize: 16, lineHeight: 24, color: affordable ? colors.primaryForeground : colors.mutedForeground }}>
+                {affordable ? (owned ? t.upgrade : t.buy) + "  " + price : t.short(price - save.coins)}
               </RNText>
             </Pressable>
           )}
@@ -83,18 +87,27 @@ export default function GarageScreen() {
 
   return (
     <FlatList
+      key={columns}
       className="flex-1 bg-background"
       contentInsetAdjustmentBehavior="automatic"
       data={VEHICLES}
+      numColumns={columns}
       keyExtractor={(v) => v.id}
       renderItem={renderItem}
-      contentContainerStyle={{ ...readable, paddingHorizontal: 20, paddingBottom: insets.bottom + 32 }}
+      columnWrapperStyle={columns > 1 ? { gap: 16 } : undefined}
+      contentContainerStyle={{ width: "100%", maxWidth: 1120, alignSelf: "center", paddingHorizontal: 20, paddingBottom: insets.bottom + 32 }}
       ListHeaderComponent={
         <View>
           <AppNavigation active="garage" />
-          <View className="flex-row items-baseline gap-stack pb-stack pt-inset">
-          <RNText style={{ fontFamily: DISPLAY, fontSize: 56, lineHeight: 66, color: colors.foreground, fontVariant: ["tabular-nums"] }}>{save.coins}</RNText>
-          <Text className="text-[17px] text-muted-foreground">{t.coins}</Text>
+          <View className="mb-group mt-inset flex-row items-center justify-between rounded-card border border-border bg-card px-inset py-stack">
+            <View>
+              <RNText style={{ fontFamily: DISPLAY, fontSize: 24, lineHeight: 32, color: colors.foreground }}>{t.allMachines}</RNText>
+              <Text className="text-[14px] text-muted-foreground">{t.owned}: {save.owned.length}/{VEHICLES.length}</Text>
+            </View>
+            <View className="items-end">
+              <RNText style={{ fontFamily: DISPLAY, fontSize: 32, lineHeight: 38, color: colors.foreground, fontVariant: ["tabular-nums"] }}>{save.coins}</RNText>
+              <Text className="text-[13px] text-muted-foreground">{t.coins}</Text>
+            </View>
           </View>
         </View>
       }
