@@ -26,7 +26,8 @@ export function BuildingPicker({ visible, lang, onClose, onSelect }: Props) {
                   <Text style={{ color: "#17201d", fontSize: index === 2 ? 23 : 20, fontWeight: "800" }}>{index === 0 ? "⌂" : index === 1 ? "▥" : "▤"}</Text>
                 </View>
                 <View style={{ flex: 1 }}>
-                  <Text style={{ color: HUD.ink, fontSize: 16, fontWeight: "700" }}>{item.title[lang]}</Text>
+                  <Text style={{ color: HUD.yellow, fontSize: 10, fontWeight: "700", textTransform: "uppercase", letterSpacing: 0.7 }}>{item.category[lang]}</Text>
+                  <Text style={{ color: HUD.ink, fontSize: 16, fontWeight: "700", marginTop: 2 }}>{item.title[lang]}</Text>
                   <Text style={{ color: HUD.inkSoft, fontSize: 13, marginTop: 3 }}>{item.detail[lang]}</Text>
                 </View>
                 <Text style={{ color: HUD.yellow, fontSize: 18 }}>›</Text>

@@ -172,11 +172,16 @@ test("a machine in a tunnel bore stands on the bore's floor, not up on the ridge
 });
 
 
-test("chosen residential building type is stored with the built tile", () => {
-  const grid = setTile("g".repeat(N * N), 12, 8, "d");
-  const result = applyWork({ ...newGame(), grid, owned: [...VEHICLES.map((v) => v.id)] }, "crane", 12, 8, "tower");
-  expect(result?.state.buildingTypes?.[8 * N + 12]).toBe("tower");
-  expect(getTile(result!.state.grid, 12, 8)).toBe("b");
+test("all catalog building types are stored with the built tile", () => {
+  const types = ["economic-house", "apartment", "tower", "shop", "school", "hospital", "police", "factory"] as const;
+  for (const [index, type] of types.entries()) {
+    const x = 2 + index;
+    const y = 8;
+    const grid = setTile("g".repeat(N * N), x, y, "d");
+    const result = applyWork({ ...newGame(), grid, owned: [...VEHICLES.map((v) => v.id)] }, "crane", x, y, type);
+    expect(result?.state.buildingTypes?.[y * N + x]).toBe(type);
+    expect(getTile(result!.state.grid, x, y)).toBe("b");
+  }
 });
 
 test("finished jobs persist their resulting tile in the authoritative world grid", () => {
