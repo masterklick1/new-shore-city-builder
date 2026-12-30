@@ -58,6 +58,15 @@ export default function ValleyScreen() {
 
         <AppNavigation active="home" />
 
+        <View style={readable} className="flex-row gap-stack px-margin pt-stack">
+          <Pressable accessibilityRole="button" onPress={() => router.push("/tasks")} className="flex-1 items-center justify-center rounded-card border border-border bg-card px-stack py-inset active:opacity-80" style={{ minHeight: 56 }}>
+            <RNText style={{ fontFamily: DISPLAY_MEDIUM, fontSize: 16, color: colors.foreground }}>{t.tasks}</RNText>
+          </Pressable>
+          <Pressable accessibilityRole="button" onPress={() => router.push("/settings")} className="flex-1 items-center justify-center rounded-card border border-border bg-card px-stack py-inset active:opacity-80" style={{ minHeight: 56 }}>
+            <RNText style={{ fontFamily: DISPLAY_MEDIUM, fontSize: 16, color: colors.foreground }}>{t.settings}</RNText>
+          </Pressable>
+        </View>
+
         <View style={readable} className="px-margin">
           <View style={{ backgroundColor: colors.card, borderColor: colors.border, borderWidth: 1, borderRadius: 24, padding: 20 }}>
             <Text className="mb-inline text-[13px] font-semibold uppercase tracking-[1.5px] text-muted-foreground">{t.continueGame}</Text>
