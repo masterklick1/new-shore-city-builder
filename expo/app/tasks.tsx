@@ -1,3 +1,4 @@
+import { Text } from "@/components/ui/Text";
 import { useGame } from "@/lib/store";
 import { CHAPTERS, ACTS } from "@/lib/game/story";
 import { readable } from "@/lib/layout";
