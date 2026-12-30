@@ -821,3 +821,12 @@ New Shore должна постепенно перейти от строител
 - [x] PR #64 слит в main; в альбомном режиме карточки выбора техники уменьшены, чтобы все шесть машин помещались.
 - [x] PR CI #146 и post-merge CI #147 успешны, все 11 шагов зелёные.
 - [x] Проверено по новому скриншоту Lovable Preview: все шесть машин отображаются полностью; спидометр и четыре кнопки управления видны.
+
+
+### UI audit — narrow-screen task rows (2026-12-30)
+
+- [x] Reviewed home, garage, tasks, settings and gameplay HUD source for responsive layout constraints.
+- [x] Garage uses adaptive column count and card text truncation; task list is scrollable and readable-width constrained; settings uses readable-width layout; gameplay HUD adapts to orientation and safe-area insets.
+- [x] Hardened task rows with a minimum-width-safe text column and a fixed-width progress marker so long localized chapter titles wrap without pushing the completion indicator off-screen.
+- [ ] Full CI and merge after green checks.
+- [ ] Visual confirmation remains limited to the supplied Lovable Preview screenshots; source review and CI do not prove every browser/device viewport.
