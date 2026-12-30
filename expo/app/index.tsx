@@ -59,6 +59,8 @@ export default function ValleyScreen() {
         <AppNavigation active="home" />
 
         <View style={readable} className="px-margin">
+          <View style={{ backgroundColor: colors.card, borderColor: colors.border, borderWidth: 1, borderRadius: 24, padding: 20 }}>
+            <Text className="mb-inline text-[13px] font-semibold uppercase tracking-[1.5px] text-muted-foreground">{t.continueGame}</Text>
           {chapter ? (
             <>
               <RNText style={{ fontFamily: DISPLAY, fontSize: 40, lineHeight: 48, color: colors.foreground }}>{chapter.title[lang]}</RNText>
@@ -104,6 +106,7 @@ export default function ValleyScreen() {
               <Text className="mt-inset text-[17px] leading-6 text-foreground">{t.freeText}</Text>
             </>
           )}
+          </View>
         </View>
 
         {/* The garage: a shelf that runs off the right edge. */}
