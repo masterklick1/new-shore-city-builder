@@ -4,6 +4,8 @@ import { readable } from "@/lib/layout";
 import { DISPLAY } from "@/lib/sprites";
 import { useThemeColors } from "@/lib/theme";
 import { ScrollView, Text as RNText, View } from "react-native";
+import { useLayoutEffect } from "react";
+import { useNavigation } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 const ROMAN = ["", "I", "II", "III", "IV"] as const;
@@ -11,6 +13,8 @@ const ROMAN = ["", "I", "II", "III", "IV"] as const;
 export default function TasksScreen() {
   const { save, t } = useGame();
   const colors = useThemeColors();
+  const navigation = useNavigation();
+  useLayoutEffect(() => { navigation.setOptions({ title: t.tasks }); }, [navigation, t.tasks]);
   const insets = useSafeAreaInsets();
   return (
     <ScrollView className="flex-1 bg-background" contentContainerStyle={{ paddingBottom: insets.bottom + 32 }}>
