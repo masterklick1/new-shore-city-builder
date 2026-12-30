@@ -3,10 +3,8 @@ import { CHAPTERS, ACTS } from "@/lib/game/story";
 import { readable } from "@/lib/layout";
 import { DISPLAY } from "@/lib/sprites";
 import { useThemeColors } from "@/lib/theme";
-import { Text } from "@/components/ui/Text";
 import { ScrollView, Text as RNText, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { AppNavigation } from "@/components/AppNavigation";
 
 const ROMAN = ["", "I", "II", "III", "IV"] as const;
 
@@ -16,7 +14,6 @@ export default function TasksScreen() {
   const insets = useSafeAreaInsets();
   return (
     <ScrollView className="flex-1 bg-background" contentContainerStyle={{ paddingBottom: insets.bottom + 32 }}>
-      <AppNavigation active="home" />
       <View style={readable} className="px-margin">
         <RNText style={{ fontFamily: DISPLAY, fontSize: 34, lineHeight: 42, color: colors.foreground }}>{t.tasks}</RNText>
         <Text className="mt-inline text-muted-foreground">{t.chapterOf(Math.min(save.chapter + 1, CHAPTERS.length))}</Text>
