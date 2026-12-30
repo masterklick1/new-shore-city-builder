@@ -100,6 +100,8 @@ export default function RootLayout() {
                       {/* The steering buttons sit at the left edge, where the back swipe starts. */}
                       <Stack.Screen name="play" options={{ gestureEnabled: false }} />
                       <Stack.Screen name="garage" options={{ headerShown: true, headerShadowVisible: false, title: "" }} />
+                      <Stack.Screen name="tasks" options={{ headerShown: true, headerShadowVisible: false, title: "Задания" }} />
+                      <Stack.Screen name="settings" options={{ headerShown: true, headerShadowVisible: false, title: "Настройки" }} />
                     </Stack>
                   </ExpandHost>
                 </GameProvider>
