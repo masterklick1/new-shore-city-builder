@@ -5,6 +5,7 @@ import { FlatList, Platform, Pressable, Text as RNText, View } from "react-nativ
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Text } from "@/components/ui/Text";
+import { AppNavigation } from "@/components/AppNavigation";
 import { useToast } from "@/components/ui/Toast";
 import { MAX_UPGRADE, speedBoost, upgradePrice, VEHICLES, type Vehicle } from "@/lib/game/vehicles";
 import { success } from "@/lib/haptics";
@@ -89,9 +90,12 @@ export default function GarageScreen() {
       renderItem={renderItem}
       contentContainerStyle={{ ...readable, paddingHorizontal: 20, paddingBottom: insets.bottom + 32 }}
       ListHeaderComponent={
-        <View className="flex-row items-baseline gap-stack pb-stack pt-inset">
+        <View>
+          <AppNavigation active="garage" />
+          <View className="flex-row items-baseline gap-stack pb-stack pt-inset">
           <RNText style={{ fontFamily: DISPLAY, fontSize: 56, lineHeight: 66, color: colors.foreground, fontVariant: ["tabular-nums"] }}>{save.coins}</RNText>
           <Text className="text-[17px] text-muted-foreground">{t.coins}</Text>
+          </View>
         </View>
       }
     />
