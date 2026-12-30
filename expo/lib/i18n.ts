@@ -6,6 +6,7 @@ export type Lang = "ru" | "en";
 
 const ru = {
   name: "Новый Берег",
+  home: "Главная",
   note: "«Построй здесь город, о котором я мечтал»",
   act: "Акт",
   chapterOf: (n: number) => `глава ${n} из 20`,
@@ -59,6 +60,7 @@ const ru = {
 
 const en: Record<keyof typeof ru, unknown> = {
   name: "New Shore",
+  home: "Home",
   note: "“Build the city I dreamed of here”",
   act: "Act",
   chapterOf: (n: number) => `chapter ${n} of 20`,
