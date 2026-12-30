@@ -7,6 +7,7 @@ import { Pressable, ScrollView, Text as RNText, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { LangSwitch } from "@/components/LangSwitch";
+import { AppNavigation } from "@/components/AppNavigation";
 import { SoundSettings } from "@/components/SoundSettings";
 import { Text } from "@/components/ui/Text";
 import { ACTS, CHAPTERS, MACHINE_FOR } from "@/lib/game/story";
@@ -54,6 +55,8 @@ export default function ValleyScreen() {
             <LangSwitch />
           </View>
         </View>
+
+        <AppNavigation active="home" />
 
         <View style={readable} className="px-margin">
           {chapter ? (
