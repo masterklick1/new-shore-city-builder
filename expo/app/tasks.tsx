@@ -32,11 +32,11 @@ export default function TasksScreen() {
                 return (
                   <View key={index} className="flex-row items-center gap-item border-b border-border px-inset py-stack" style={{ minHeight: 60 }}>
                     <RNText style={{ width: 28, fontFamily: DISPLAY, fontSize: 18, color: state === "locked" ? colors.mutedForeground : colors.foreground }}>{index + 1}</RNText>
-                    <View className="flex-1">
+                    <View className="flex-1" style={{ minWidth: 0 }}>
                       <Text className={state === "locked" ? "text-muted-foreground" : "text-foreground"}>{chapter.title[save.lang]}</Text>
                       {state === "current" ? <Text className="text-[12px] text-muted-foreground">{t.continueGame}</Text> : null}
                     </View>
-                    <Text className="text-[12px] text-muted-foreground">{state === "done" ? "✓" : state === "current" ? "●" : ""}</Text>
+                    <View style={{ width: 16, alignItems: "center", flexShrink: 0 }}><Text className="text-[12px] text-muted-foreground">{state === "done" ? "✓" : state === "current" ? "●" : ""}</Text></View>
                   </View>
                 );
               })}
