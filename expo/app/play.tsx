@@ -361,7 +361,7 @@ export default function PlayScreen() {
             showsHorizontalScrollIndicator
             directionalLockEnabled
             style={{ flex: 1, minWidth: 0 }}
-            contentContainerStyle={{ gap: 8, paddingRight: 12, alignItems: "center" }}
+            contentContainerStyle={{ gap: landscape ? 6 : 8, paddingRight: landscape ? 4 : 12, alignItems: "center" }}
           >
             {save.owned.map((id) => {
               const selected = id === save.machine;
@@ -381,15 +381,15 @@ export default function PlayScreen() {
                   }}
                   className="items-center justify-center active:opacity-70"
                   style={{
-                    width: landscape ? 46 : 52,
-                    height: landscape ? 46 : 52,
+                    width: landscape ? 40 : 52,
+                    height: landscape ? 40 : 52,
                     borderRadius: 14,
                     backgroundColor: selected ? HUD.yellow : HUD.panel,
                     borderWidth: 1,
                     borderColor: selected ? HUD.yellow : HUD.track,
                   }}
                 >
-                  <Image source={MACHINE_SPRITE[id]} contentFit="contain" style={{ width: landscape ? 36 : 40, height: landscape ? 36 : 40 }} />
+                  <Image source={MACHINE_SPRITE[id]} contentFit="contain" style={{ width: landscape ? 32 : 40, height: landscape ? 32 : 40 }} />
                 </Pressable>
               );
             })}
